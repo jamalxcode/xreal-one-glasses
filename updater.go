@@ -219,8 +219,9 @@ func restartInto(exe string, closeListener func()) {
 		}
 		args = append(args, a)
 	}
-	if !hasNoOpen {
-		args = append(args, "-no-open") // the page is already open and reconnects itself
+	// Reopen the panel window after the restart only if it was open.
+	if !hasNoOpen && !panelIsOpen() {
+		args = append(args, "-no-open")
 	}
 	// Inside the .app, relaunch through LaunchServices: a process replaced in
 	// place isn't registered again with macOS, so its menu bar icon wouldn't show.

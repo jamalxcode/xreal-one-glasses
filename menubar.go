@@ -1,7 +1,7 @@
 package main
 
 /*
-#cgo LDFLAGS: -framework Cocoa
+#cgo LDFLAGS: -framework Cocoa -framework WebKit
 #include <stdlib.h>
 #include "menubar.h"
 */
@@ -111,7 +111,7 @@ func goMenuAction(action, index C.int) {
 func handleMenu(action, index int) {
 	switch action {
 	case mOpen:
-		exec.Command("open", baseURL).Start()
+		openPanel("")
 	case mProfile:
 		if index < len(useModes) {
 			m := useModes[index]
@@ -120,7 +120,7 @@ func handleMenu(action, index int) {
 			case err != nil:
 				notify("Couldn’t start "+m.Name, err.Error())
 			case res.Open != "":
-				exec.Command("open", baseURL+"/#"+res.Open).Start()
+				openPanel(res.Open)
 			default:
 				body := strings.Join(res.Done, " · ")
 				if len(res.Notes) > 0 {
@@ -274,3 +274,24 @@ func runMenubar() {
 	log.Printf("menu bar ready")
 	C.menubarRun()
 }
+
+// menubarOn is set once the Cocoa app (menu bar icon and panel window) runs.
+var menubarOn bool
+
+// openPanel shows the control panel window, at a view such as "reading" if
+// given. Without the menu bar (-no-menubar) it falls back to the browser.
+func openPanel(view string) {
+	u := baseURL + "/"
+	if view != "" {
+		u += "#" + view
+	}
+	if !menubarOn {
+		exec.Command("open", u).Start()
+		return
+	}
+	cs := C.CString(u)
+	defer C.free(unsafe.Pointer(cs))
+	C.panelShow(cs)
+}
+
+func panelIsOpen() bool { return menubarOn && C.panelVisible() != 0 }

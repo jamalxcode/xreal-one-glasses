@@ -203,7 +203,7 @@ func ok(w http.ResponseWriter) { writeJSON(w, map[string]bool{"ok": true}) }
 
 func main() {
 	port := flag.Int("port", 8737, "local port")
-	noOpen := flag.Bool("no-open", false, "don't open the browser")
+	noOpen := flag.Bool("no-open", false, "don't open the control panel at start")
 	noMenu := flag.Bool("no-menubar", false, "run without the menu bar icon")
 	flag.Parse()
 
@@ -212,8 +212,13 @@ func main() {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		if alreadyRunning(addr) {
-			// Opening the app again just brings the panel back.
-			exec.Command("open", baseURL).Run()
+			// Opening the app again just brings the panel window back.
+			req, _ := http.NewRequest("POST", baseURL+"/api/show-panel", strings.NewReader("{}"))
+			req.Header.Set("Origin", baseURL)
+			req.Header.Set("Content-Type", "application/json")
+			if res, err := (&http.Client{Timeout: 3 * time.Second}).Do(req); err == nil {
+				res.Body.Close()
+			}
 			return
 		}
 		log.Fatalf("can't listen on %s: %v", addr, err)
@@ -371,6 +376,10 @@ func main() {
 		modeOff()
 		ok(w)
 	})
+	mux.HandleFunc("POST /api/show-panel", func(w http.ResponseWriter, r *http.Request) {
+		openPanel("")
+		ok(w)
+	})
 	mux.HandleFunc("GET /api/battery", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, battery())
 	})
@@ -492,8 +501,9 @@ func main() {
 	}()
 
 	log.Printf("XREAL One Deck %s running at %s", version, baseURL)
+	menubarOn = !*noMenu
 	if !*noOpen {
-		exec.Command("open", baseURL).Start()
+		openPanel("") // queued; the window appears once the app's run loop starts
 	}
 
 	serve := func() {

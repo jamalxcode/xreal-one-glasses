@@ -12,4 +12,9 @@ void menubarSetUpdate(const char *label, int install);// label for the update it
 void menubarSetLogin(int on, int enabled);            // checkmark on "Launch at login"
 void menubarQuit(void);
 
+// Control panel window (panel.m).
+void panelShow(const char *url);   // open or bring forward, loading url
+int panelVisible(void);
+void panelInstallMainMenu(void);
+
 #endif

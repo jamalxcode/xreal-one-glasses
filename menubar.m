@@ -5,11 +5,20 @@
 
 extern void goMenuAction(int action, int index);
 
-@interface XDTarget : NSObject
+@interface XDTarget : NSObject <NSApplicationDelegate>
 @end
 @implementation XDTarget
 - (void)act:(NSMenuItem *)it {
 	goMenuAction((int)(it.tag / 1000), (int)(it.tag % 1000));
+}
+// Opening the app again (Finder, Dock, Spotlight) shows the control panel.
+- (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)vis {
+	if (!vis) goMenuAction(XD_OPEN, 0);
+	return YES;
+}
+// Closing the panel window doesn't quit: the menu bar icon keeps running.
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app {
+	return NO;
 }
 @end
 
@@ -29,6 +38,8 @@ void menubarRun(void) {
 		[NSApplication sharedApplication];
 		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
 		target = [XDTarget new];
+		NSApp.delegate = target;
+		panelInstallMainMenu();
 
 		item = [[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
 		NSImage *img = [NSImage imageWithSystemSymbolName:@"eyeglasses" accessibilityDescription:@"XREAL One Deck"];

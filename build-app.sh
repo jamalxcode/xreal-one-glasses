@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds "XREAL One Deck.app" (double-click to start; it opens the deck in your browser).
+# Builds "XREAL One Deck.app" (double-click to start; it opens the control panel in its own window).
 # The version comes from the VERSION file. The app updates itself from GitHub releases.
 set -euo pipefail
 cd "$(dirname "$0")"

@@ -12,7 +12,7 @@ Needs macOS 13+, Go 1.22+ and the Xcode Command Line Tools (`xcode-select --inst
 go run .
 ```
 
-The deck opens in your default browser. Flags: `-port 8737`, `-no-open`.
+The control panel opens in its own app window (a native macOS window with a Dock icon while it is open; closing it keeps the menu bar icon running). Opening the app again, or *Open control panel* in the menu bar, brings the window back. Links to other sites open in your browser. Flags: `-port 8737`, `-no-open` (start without the window), `-no-menubar` (no icon or window; the panel opens in the browser instead).
 
 To get a double-clickable app:
 
