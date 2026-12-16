@@ -1,0 +1,77 @@
+# XREAL One Deck
+
+A local macOS app to control, test and look after **XREAL One** AR glasses. It's a small Go program that talks to the glasses natively (IOKit HID for their USB interfaces, CoreGraphics for their display) and serves a control panel on `http://127.0.0.1:8737`.
+
+Nothing leaves your Mac: the server only listens on localhost and refuses cross-origin writes.
+
+## Run it
+
+Needs macOS 13+, Go 1.22+ and the Xcode Command Line Tools (`xcode-select --install`) for cgo.
+
+```bash
+go run .
+```
+
+The deck opens in your default browser. Flags: `-port 8737`, `-no-open`.
+
+To get a double-clickable app:
+
+```bash
+./build-app.sh
+```
+
+This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or with `pkill xreal-deck`).
+
+## The 20 features
+
+| # | Feature | What it does | How |
+|---|---|---|---|
+| 1 | USB connection | Auto-detects the glasses (vendor `0x3318`, One = product `0x0438`), shows USB speed | IORegistry (`ioreg`) |
+| 2 | Device info | Lists the HID interfaces with usage page and report sizes | IOKit HID |
+| 3 | Live input monitor | Streams input reports from the glasses (buttons, sensors) with a rate counter | IOKit HID callbacks |
+| 4 | Raw report console | Send output/feature reports in hex, read feature reports | `IOHIDDeviceSetReport` / `GetReport` |
+| 5 | Glasses display control | Change the glasses' resolution and refresh rate (60/90/120 Hz), switch mirror ↔ extended | CoreGraphics display config |
+| 6 | Panel test patterns | Solid colours for dead/stuck pixels, colour bars, banding gradients | Full-screen canvas |
+| 7 | Sharpness & edge chart | Grid with focus targets in the centre and corners, for nose-pad fit | Canvas |
+| 8 | Text legibility | 10–40 px text lines, light and dark | Canvas |
+| 9 | 3D side-by-side test | L/R image with a box that should float in front in 3D (3840×1080) mode | Canvas |
+| 10 | Refresh rate meter | Measures the real frame rate of the screen the window is on | `requestAnimationFrame` |
+| 11 | Motion clarity | Moving target at three speeds to judge blur | Canvas |
+| 12 | Soft dimmer & warm filter | Extra dimming and warmth on top of the glasses' own brightness | CSS overlay |
+| 13 | Eye break timer | 20-20-20 reminder (20/30/45/60 min) with a chime | Web Audio |
+| 14 | Wear time log | Session timer, today's total, last five sessions | localStorage |
+| 15 | Pixel refresher | Slow full-screen colour cycle for the micro-OLED | Canvas |
+| 16 | Virtual screen size | Apparent screen size at a distance from the 50° diagonal FOV | Math |
+| 17 | Setting profiles | Save and recall mode, refresh, brightness and dimming per use | localStorage |
+| 18 | Speaker test | Left / right / both tones and a 80 Hz–12 kHz sweep | Web Audio |
+| 19 | System check | USB, display, HID access, refresh rate, macOS and build info | `/api/status` |
+| 20 | Button map & notes | Your own notes on what each button does on your firmware | localStorage |
+
+## What it can and can't control
+
+- **Can, from the Mac:** the glasses' display mode as macOS sees it (resolution, refresh rate, mirroring), and raw HID reports.
+- **Can't (yet):** on-glasses settings such as brightness, electrochromic dimming, 3DoF anchor/follow and 3D mode. XREAL hasn't published the One's control protocol, so those stay on the glasses' buttons. The raw console and input monitor are there to help map it; see [docs/DESIGN_IDEAS.md](docs/DESIGN_IDEAS.md).
+
+## API
+
+| Method | Path | Body / query |
+|---|---|---|
+| GET | `/api/status` | – |
+| GET | `/api/modes` | `?id=<displayID>` |
+| POST | `/api/mode` | `{"ID":2,"Index":12}` |
+| POST | `/api/mirror` | `{"Mirror":true}` |
+| GET | `/api/hid/reports` | `?since=<seq>` |
+| POST | `/api/hid/send` | `{"Iface":1,"ID":0,"Hex":"aa 01","Feature":false}` |
+| GET | `/api/hid/feature` | `?iface=1&id=0` |
+
+## Layout
+
+```
+main.go        HTTP server, USB detection, API routes
+native.go      cgo: CoreGraphics display control + IOKit HID manager
+web/index.html the control panel (embedded into the binary)
+build-app.sh   builds XREAL One Deck.app
+docs/          conversation log and design ideas
+```
+
+Not affiliated with XREAL. Use the raw HID console at your own risk.

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XREAL One control deck</title>
+<meta name="claude:search" content="A companion control panel for XREAL One AR glasses with twenty tools: USB device connection and HID monitor, display test patterns, sharpness and text charts, side-by-side 3D test, refresh-rate meter, dimmer, break timer, wear log, screen-size calculator, saved setting profiles and speaker test. Dark instrument-panel look with a large virtual-screen picture. Also called a glasses utility, AR display tester or headset settings app.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0d0f12);--panel:light-dark(#fff,#171a1f);--line:light-dark(#d8d8d4,#2a2f37);--ink:light-dark(#111,#eef0f3);--mute:light-dark(#555,#9aa3ad);--acc:#ff3b2f;--sup:light-dark(#1f2a36,#c9d3de)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:700}
+h2{font-size:24px;margin:0 0 4px}h3{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
+header{background:#0d0f12;color:#eef0f3;padding:28px 16px 0}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:center}
+@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero p{color:#b8c0c9}
+#stage{width:100%;aspect-ratio:16/8;display:block}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px}
+nav button{background:none;border:0;color:#9aa3ad;font:inherit;font-weight:500;padding:12px 16px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
+nav button[aria-selected=true]{color:#fff;border-color:var(--acc)}
+main{padding:24px 16px 60px}
+section.tab{display:none}section.tab.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card.wide{grid-column:1/-1}
+.n{display:inline-block;background:var(--acc);color:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:1px 8px;margin-inline-end:6px;vertical-align:2px}
+button.b,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+button.b{cursor:pointer;font-weight:500}button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+input[type=range]{padding:0;flex:1;accent-color:var(--acc)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;max-height:200px;overflow:auto;margin:8px 0 0;white-space:pre-wrap;word-break:break-all}
+.big{font-size:44px;font-weight:700;line-height:1}
+.ok{color:#1a9b4b}.bad{color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+#viewer{position:fixed;inset:0;z-index:50;display:none;background:#000;cursor:none}
+#viewer canvas{width:100%;height:100%;display:block}
+#vhint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);color:#888;font-size:13px;z-index:51;display:none;background:#000a;padding:4px 10px;border-radius:6px}
+#veil{position:fixed;inset:0;pointer-events:none;z-index:60;background:#000;opacity:0}
+#warm{position:fixed;inset:0;pointer-events:none;z-index:59;background:#ff8a00;mix-blend-mode:multiply;opacity:0}
+#toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 18px;border-radius:8px;z-index:70;display:none;font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="hero">
+  <div>
+   <h1>XREAL One control deck</h1>
+   <p>Twenty tools to connect, tune, test and look after your glasses. Plug them into this computer by USB‑C, then mirror your Mac onto them or drag this window across in extended mode.</p>
+   <p class="mute" style="color:#9aa3ad">Runs locally on your Mac: it reads the glasses over USB and switches their resolution, refresh rate and mirroring through macOS. On-glasses settings such as brightness and dimming stay on the glasses' buttons; this deck helps you test, save and track them.</p>
+  </div>
+  <svg id="stage" viewBox="0 0 640 320" aria-label="Glasses projecting a virtual screen">
+   <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3b2f" stop-opacity=".35"/><stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/></linearGradient></defs>
+   <polygon points="210,280 430,280 600,20 40,20" fill="url(#g)"/>
+   <rect x="40" y="20" width="560" height="150" rx="6" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/>
+   <g fill="#2a2f37"><rect x="60" y="40" width="200" height="12" rx="3"/><rect x="60" y="62" width="140" height="8" rx="3"/><rect x="60" y="80" width="250" height="70" rx="4"/><rect x="330" y="40" width="250" height="110" rx="4"/></g>
+   <text x="590" y="162" fill="#9aa3ad" font-size="12" text-anchor="end" id="stageLbl">≈ 147 in at 4 m</text>
+   <g fill="#0d0f12" stroke="#eef0f3" stroke-width="5"><rect x="205" y="262" width="100" height="44" rx="20"/><rect x="335" y="262" width="100" height="44" rx="20"/></g>
+   <path d="M305 278 q15 -10 30 0" fill="none" stroke="#eef0f3" stroke-width="5"/>
+   <path d="M205 276 L150 268 M435 276 L490 268" stroke="#eef0f3" stroke-width="5"/>
+   <circle id="dot" cx="320" cy="284" r="5" fill="#9aa3ad"/>
+  </svg>
+ </div>
+ <nav role="tablist">
+  <button role="tab" data-t="device" aria-selected="true">Connect</button>
+  <button role="tab" data-t="display">Display tests</button>
+  <button role="tab" data-t="comfort">Comfort</button>
+  <button role="tab" data-t="setup">Setup &amp; profiles</button>
+ </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<section class="tab on" id="device">
+ <h2>Connect the glasses</h2>
+ <p class="mute">Detected natively through macOS (IOKit). Nothing here changes firmware.</p>
+ <div class="grid">
+  <div class="card"><h3><span class="n">1</span>USB connection</h3>
+   <p>Plug the glasses in by USB‑C; they're picked up automatically.</p>
+   <p id="cstat" class="mute">Looking for glasses…</p>
+   <table id="usb"></table></div>
+  <div class="card"><h3><span class="n">2</span>Device info</h3>
+   <table id="dinfo"><tr><td>Interfaces</td><td>—</td></tr></table></div>
+  <div class="card wide"><h3><span class="n">3</span>Live input monitor</h3>
+   <p>Shows reports the glasses send: press the buttons or move your head to see which interface reacts.</p>
+   <div class="row"><button class="b" id="mclr">Clear</button><label class="row"><input type="checkbox" id="mpause" style="min-height:auto"> Pause</label><span class="mute" id="mrate">0 reports/s</span></div>
+   <pre id="mlog">Waiting for a connection…</pre></div>
+  <div class="card wide"><h3><span class="n">4</span>Raw report console</h3>
+   <p>For tinkerers: send an output or feature report in hex to an interface, or read a feature report. Only send values you know; unknown commands may be ignored or change a setting.</p>
+   <div class="row"><select id="rif" aria-label="Interface"><option>No device</option></select><input id="rid" type="number" min="0" max="255" value="0" style="width:90px" aria-label="Report id"><select id="rkind" aria-label="Report type"><option value="0">Output</option><option value="1">Feature</option></select><input id="rhex" placeholder="hex bytes, e.g. aa 01 00" style="flex:1"><button class="b" id="rsend">Send</button><button class="b" id="rget">Read feature</button></div>
+   <pre id="rlog">—</pre></div>
+ </div>
+</section>
+
+<section class="tab" id="display">
+ <h2>Display tests</h2>
+ <p class="mute">Each test opens full screen. Press Esc or click to close, arrow keys to step through variants.</p>
+ <div class="grid">
+  <div class="card"><h3><span class="n">5</span>Glasses display control</h3>
+   <p id="gnow" class="mute">Looking for the glasses' display…</p>
+   <div class="row"><select id="gmode" aria-label="Resolution and refresh rate" style="flex:1"></select><button class="b p" id="gset">Apply</button></div>
+   <div class="row"><button class="b" id="mOn">Mirror Mac screen</button><button class="b" id="mOff">Extend desktop</button></div>
+   <p class="mute">To run a test on the glasses in extended mode, drag this window onto them first.</p></div>
+  <div class="card"><h3><span class="n">6</span>Panel test patterns</h3>
+   <p>Solid colours for dead or stuck pixels, colour bars, and gradients for banding.</p>
+   <div class="row"><button class="b" data-v="solid">Solid colours</button><button class="b" data-v="bars">Colour bars</button><button class="b" data-v="grad">Gradients</button></div></div>
+  <div class="card"><h3><span class="n">7</span>Sharpness &amp; edge chart</h3>
+   <p>A grid with focus targets in the centre and corners. Adjust the nose pad until corners are as crisp as the centre.</p>
+   <div class="row"><button class="b" data-v="grid">Open chart</button></div></div>
+  <div class="card"><h3><span class="n">8</span>Text legibility</h3>
+   <p>Lines of text from 10 to 40 px, to pick the smallest size you can read comfortably.</p>
+   <div class="row"><button class="b" data-v="text">Open text test</button></div></div>
+  <div class="card"><h3><span class="n">9</span>3D side‑by‑side test</h3>
+   <p>Switch the glasses to 3D mode (3840×1080), then open: a floating box should pop out in front of the screen.</p>
+   <div class="row"><button class="b" data-v="sbs">Open 3D test</button></div></div>
+  <div class="card"><h3><span class="n">10</span>Refresh rate meter</h3>
+   <p>Measures the frame rate of the screen this window is on. Expect 60, 72, 90 or 120.</p>
+   <div class="big" id="hz">—</div><div class="row"><button class="b" id="hzgo">Measure</button></div></div>
+  <div class="card"><h3><span class="n">11</span>Motion clarity</h3>
+   <p>A moving target to judge blur and smoothness at each refresh rate.</p>
+   <div class="row"><button class="b" data-v="motion">Open motion test</button></div></div>
+ </div>
+</section>
+
+<section class="tab" id="comfort">
+ <h2>Comfort</h2>
+ <div class="grid">
+  <div class="card"><h3><span class="n">12</span>Soft dimmer &amp; warm filter</h3>
+   <p>Darkens and warms this page and every test, on top of the glasses' own brightness.</p>
+   <div class="row">Dim <input type="range" id="dim" min="0" max="85" value="0" aria-label="Dim"></div>
+   <div class="row">Warm <input type="range" id="wrm" min="0" max="60" value="0" aria-label="Warm"></div></div>
+  <div class="card"><h3><span class="n">13</span>Eye break timer</h3>
+   <p>Every 20 minutes, look 20 feet away for 20 seconds.</p>
+   <div class="big" id="brk">20:00</div>
+   <div class="row"><button class="b p" id="bgo">Start</button><button class="b" id="brst">Reset</button><select id="bmin" aria-label="Interval"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div></div>
+  <div class="card"><h3><span class="n">14</span>Wear time log</h3>
+   <p>Start when you put them on. Sessions are kept in this browser.</p>
+   <div class="big" id="wt">0:00:00</div>
+   <div class="row"><button class="b p" id="wgo">Start session</button></div>
+   <div id="wlog"></div></div>
+  <div class="card"><h3><span class="n">15</span>Pixel refresher</h3>
+   <p>Slowly cycles full-screen colours to even out a static image left on the micro‑OLED panel. Run for a few minutes.</p>
+   <div class="row"><button class="b" data-v="refresh">Start refresher</button></div></div>
+ </div>
+</section>
+
+<section class="tab" id="setup">
+ <h2>Setup &amp; profiles</h2>
+ <div class="grid">
+  <div class="card"><h3><span class="n">16</span>Virtual screen size</h3>
+   <p>The One's 50° diagonal view: how big the screen looks at a given distance.</p>
+   <div class="row">Distance <input type="range" id="dist" min="1" max="10" step=".5" value="4" aria-label="Distance in metres"><b id="distv">4 m</b></div>
+   <div class="big" id="diag">147″</div><p class="mute" id="diagx"></p></div>
+  <div class="card"><h3><span class="n">17</span>Setting profiles</h3>
+   <p>Save how you set the glasses for each use, then recall it.</p>
+   <input id="pname" placeholder="Profile name, e.g. Flight movie" style="width:100%">
+   <div class="row"><select id="pmode" aria-label="Screen mode"><option>Anchor</option><option>Follow</option><option>Side view</option><option>Ultrawide</option><option>3D (SBS)</option></select>
+   <select id="phz" aria-label="Refresh rate"><option>60 Hz</option><option>72 Hz</option><option>90 Hz</option><option>120 Hz</option></select></div>
+   <div class="row">Brightness <input type="range" id="pbri" min="1" max="10" value="6" aria-label="Brightness"></div>
+   <div class="row">Dimming <input type="range" id="pdim" min="0" max="3" value="1" aria-label="Dimming"></div>
+   <div class="row"><button class="b p" id="psave">Save profile</button></div>
+   <div id="plist"></div></div>
+  <div class="card"><h3><span class="n">18</span>Speaker test</h3>
+   <p>Plays a tone left, right, then both, to check the temple speakers.</p>
+   <div class="row"><button class="b" data-a="-1">Left</button><button class="b" data-a="1">Right</button><button class="b" data-a="0">Both</button><button class="b" id="sweep">Sweep</button></div></div>
+  <div class="card"><h3><span class="n">19</span>System check</h3>
+   <table id="compat"></table></div>
+  <div class="card wide"><h3><span class="n">20</span>My button map &amp; notes</h3>
+   <p>Write down what each button does on your firmware version, so you don't have to dig through the menu. Saved as you type.</p>
+   <textarea id="notes" rows="7" style="width:100%;font:inherit;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px"></textarea></div>
+ </div>
+</section>
+
+</div></main>
+
+<div id="viewer"><canvas id="vc"></canvas></div><div id="vhint">← → change · Esc to close</div>
+<div id="warm"></div><div id="veil"></div><div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem('xo:'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('xo:'+k,JSON.stringify(v))}catch{}}};
+const toast=(m)=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+
+// tabs
+const show=id=>{$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===id));$$('section.tab').forEach(s=>s.classList.toggle('on',s.id===id))};
+$$('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.t);store.set('tab',b.dataset.t)});
+show(store.get('tab','device'));
+
+// 1-5 native API
+const api=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j};
+const mlog=$('#mlog');let lines=[],cnt=0,since=-1,st=null,modesFor=0;
+const h4=n=>'0x'+Number(n).toString(16).padStart(4,'0');
+const renderStatus=()=>{
+ const u=st.usb||[],g=st.glasses,ok=u.length||g;
+ $('#dot').setAttribute('fill',ok?'#1a9b4b':'#9aa3ad');
+ $('#cstat').innerHTML=ok?'<span class="ok">Connected</span>':'<span class="bad">No XREAL glasses found.</span> Check the USB‑C cable.';
+ $('#usb').innerHTML=u.map(d=>'<tr><td>'+esc(d.name)+'</td><td>'+esc(h4(d.vid)+':'+h4(d.pid))+(d.speed?' · '+esc(d.speed):'')+'</td></tr>').join('')+(g?'<tr><td>Display</td><td>'+g.current.pw+'×'+g.current.ph+' @ '+Math.round(g.current.hz)+' Hz'+(g.mirrored?' · mirrored':' · extended')+'</td></tr>':'');
+ const hid=st.hid||[];
+ $('#dinfo').innerHTML=hid.length?'<tr><th>#</th><th>Usage</th><th>In/Out/Feat</th></tr>'+hid.map(h=>'<tr><td>'+h.index+'</td><td>'+esc(h4(h.usagePage)+' / '+h4(h.usage))+'</td><td>'+h.inSize+' / '+h.outSize+' / '+h.featureSize+'</td></tr>').join(''):'<tr><td>Interfaces</td><td>'+(st.hidOpen===0?'none yet':'HID access not granted')+'</td></tr>';
+ const sel=$('#rif'),keep=sel.value;sel.innerHTML=hid.length?hid.map(h=>'<option value="'+h.index+'">Interface '+h.index+' ('+esc(h4(h.usagePage))+')</option>').join(''):'<option>No device</option>';sel.value=keep;
+ $('#gnow').textContent=g?'Now: '+g.current.w+'×'+g.current.h+(g.current.pw!==g.current.w?' (HiDPI)':'')+' @ '+Math.round(g.current.hz)+' Hz, '+(g.mirrored?'mirrored':'extended'):'Glasses display not found.';
+ if(g&&modesFor!==g.id){modesFor=g.id;api('/api/modes?id='+g.id).then(ms=>{const seen=new Set();$('#gmode').innerHTML=ms.filter(m=>m.usable).filter(m=>{const k=m.w+'x'+m.h+'@'+Math.round(m.hz)+(m.pw!==m.w);return seen.has(k)?false:seen.add(k)}).sort((x,y)=>y.pw-x.pw||y.w-x.w||y.hz-x.hz).map(m=>'<option value="'+m.index+'"'+(m.w===g.current.w&&m.h===g.current.h&&Math.round(m.hz)===Math.round(g.current.hz)&&m.pw===g.current.pw?' selected':'')+'>'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+' @ '+Math.round(m.hz)+' Hz</option>').join('')}).catch(()=>{})}
+ if(!g)modesFor=0;
+ compat();
+};
+const poll=async()=>{try{st=await api('/api/status');renderStatus()}catch(e){$('#cstat').innerHTML='<span class="bad">App backend not reachable.</span> Start xreal-deck.'}};
+poll();setInterval(poll,3000);
+const pollHid=async()=>{try{const j=await api('/api/hid/reports?since='+since);if(since<0){since=j.next;return}since=j.next;cnt+=j.reports.length;if($('#mpause').checked||!j.reports.length)return;for(const r of j.reports)lines.push('if'+r.iface+' #'+r.id+'  '+r.hex.slice(0,96));lines=lines.slice(-60);mlog.textContent=lines.join('\n');mlog.scrollTop=1e9}catch{}};
+setInterval(pollHid,250);mlog.textContent='Listening… press a button on the glasses.';
+setInterval(()=>{$('#mrate').textContent=cnt+' reports/s';cnt=0},1000);
+$('#mclr').onclick=()=>{lines=[];mlog.textContent=''};
+const rl=m=>$('#rlog').textContent=m+'\n'+$('#rlog').textContent;
+$('#rsend').onclick=async()=>{try{await api('/api/hid/send',{Iface:+$('#rif').value,ID:+$('#rid').value,Hex:$('#rhex').value,Feature:$('#rkind').value==='1'});rl('Sent #'+$('#rid').value+': '+$('#rhex').value)}catch(e){rl('Error: '+e.message)}};
+$('#rget').onclick=async()=>{try{const j=await api('/api/hid/feature?iface='+$('#rif').value+'&id='+$('#rid').value);rl('Feature #'+$('#rid').value+': '+j.hex)}catch(e){rl('Error: '+e.message)}};
+$('#gset').onclick=async()=>{if(!st?.glasses)return;try{await api('/api/mode',{ID:st.glasses.id,Index:+$('#gmode').value});toast('Display mode applied');setTimeout(poll,800)}catch(e){toast(e.message)}};
+$('#mOn').onclick=async()=>{try{await api('/api/mirror',{Mirror:true});toast('Mirroring the Mac screen');setTimeout(poll,1200)}catch(e){toast(e.message)}};
+$('#mOff').onclick=async()=>{try{await api('/api/mirror',{Mirror:false});toast('Extended desktop');setTimeout(poll,1200)}catch(e){toast(e.message)}};
+const target=null;
+
+// viewer 6-9,11,15
+const V=$('#viewer'),cv=$('#vc'),cx=cv.getContext('2d');let mode=null,step=0,raf=0,t0=0;
+const solids=['#ff0000','#00ff00','#0000ff','#ffffff','#000000','#808080'];
+const draw=(t)=>{
+ const W=cv.width=V.clientWidth*devicePixelRatio,H=cv.height=V.clientHeight*devicePixelRatio;cx.clearRect(0,0,W,H);
+ if(mode==='solid'){cx.fillStyle=solids[step%solids.length];cx.fillRect(0,0,W,H)}
+ else if(mode==='bars'){const c=['#fff','#ff0','#0ff','#0f0','#f0f','#f00','#00f','#000'];c.forEach((k,i)=>{cx.fillStyle=k;cx.fillRect(i*W/8,0,W/8+1,H)})}
+ else if(mode==='grad'){const ch=[[1,1,1],[1,0,0],[0,1,0],[0,0,1]][step%4];const r=H/4;for(let x=0;x<256;x++){cx.fillStyle=`rgb(${x*ch[0]},${x*ch[1]},${x*ch[2]})`;cx.fillRect(x*W/256,0,W/256+1,H)}}
+ else if(mode==='grid'){cx.fillStyle='#000';cx.fillRect(0,0,W,H);cx.strokeStyle='#666';cx.lineWidth=1;const g=H/18;for(let x=0;x<W;x+=g){cx.beginPath();cx.moveTo(x+.5,0);cx.lineTo(x+.5,H);cx.stroke()}for(let y=0;y<H;y+=g){cx.beginPath();cx.moveTo(0,y+.5);cx.lineTo(W,y+.5);cx.stroke()}
+  const tgt=(x,y)=>{for(let i=0;i<24;i++){cx.fillStyle=i%2?'#000':'#fff';cx.beginPath();cx.moveTo(x,y);cx.arc(x,y,g*1.6,i*Math.PI/12,(i+1)*Math.PI/12);cx.fill()}};
+  [[W/2,H/2],[g*2,g*2],[W-g*2,g*2],[g*2,H-g*2],[W-g*2,H-g*2]].forEach(p=>tgt(...p))}
+ else if(mode==='text'){cx.fillStyle=step%2?'#000':'#fff';cx.fillRect(0,0,W,H);cx.fillStyle=step%2?'#fff':'#000';let y=20*devicePixelRatio;for(let s=10;s<=40;s+=3){const px=s*devicePixelRatio;cx.font=px+'px system-ui';y+=px*1.4;cx.fillText(s+'px  The quick brown fox jumps over the lazy dog 0123456789',20,y)}}
+ else if(mode==='sbs'){cx.fillStyle='#111';cx.fillRect(0,0,W,H);const off=W*0.012;[[0,off],[W/2,-off]].forEach(([x0,d])=>{cx.save();cx.beginPath();cx.rect(x0,0,W/2,H);cx.clip();cx.fillStyle='#333';for(let i=0;i<12;i++)cx.fillRect(x0+i*W/24,H*0.8,W/48,H*0.2);cx.fillStyle='#ff3b2f';cx.fillRect(x0+W/4-H*0.15+d,H*0.35,H*0.3,H*0.3);cx.fillStyle='#fff';cx.font=(H*0.04)+'px system-ui';cx.fillText(x0?'R':'L',x0+20,H*0.08);cx.restore()})}
+ else if(mode==='motion'){cx.fillStyle='#000';cx.fillRect(0,0,W,H);const sp=[0.25,0.5,1][step%3];const x=((t*sp)%(W+200))-100;cx.fillStyle='#fff';cx.fillRect(x,H/2-50,100,100);cx.font=(24*devicePixelRatio)+'px system-ui';cx.fillText('speed '+sp+'×  (←→)',20,40*devicePixelRatio);cx.fillStyle='#000';cx.fillRect(x+30,H/2-20,40,40)}
+ else if(mode==='refresh'){const h=(t/40)%360;cx.fillStyle=`hsl(${h},100%,50%)`;cx.fillRect(0,0,W,H)}
+ if(['motion','refresh'].includes(mode))raf=requestAnimationFrame(draw);
+};
+const openV=async m=>{mode=m;step=0;V.style.display='block';$('#vhint').style.display='block';
+ try{await V.requestFullscreen()}catch{}
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(draw)};
+const closeV=()=>{cancelAnimationFrame(raf);mode=null;V.style.display='none';$('#vhint').style.display='none';if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+$$('[data-v]').forEach(b=>b.onclick=()=>openV(b.dataset.v));
+V.onclick=closeV;
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&mode)closeV()});
+addEventListener('keydown',e=>{if(!mode)return;if(e.key==='Escape')closeV();if(e.key==='ArrowRight'){step++;draw(performance.now())}if(e.key==='ArrowLeft'){step=Math.max(0,step-1);draw(performance.now())}});
+addEventListener('resize',()=>mode&&draw(performance.now()));
+
+// 10 Hz
+$('#hzgo').onclick=()=>{$('#hz').textContent='…';let n=0,s=0;const f=t=>{if(!s)s=t;n++;if(t-s<2000)requestAnimationFrame(f);else{const hz=n/((t-s)/1000);$('#hz').textContent=Math.round(hz)+' Hz'}};requestAnimationFrame(f)};
+
+// 12 dimmer
+const dimS=store.get('dim',[0,0]);$('#dim').value=dimS[0];$('#wrm').value=dimS[1];
+const applyDim=()=>{$('#veil').style.opacity=$('#dim').value/100;$('#warm').style.opacity=$('#wrm').value/100;store.set('dim',[+$('#dim').value,+$('#wrm').value])};
+$('#dim').oninput=$('#wrm').oninput=applyDim;applyDim();
+
+// 13 break timer
+let bLeft=20*60,bInt=0;const bFmt=()=>$('#brk').textContent=Math.floor(bLeft/60)+':'+String(bLeft%60).padStart(2,'0');
+$('#bmin').value=store.get('bmin','20');bLeft=+$('#bmin').value*60;bFmt();
+$('#bmin').onchange=()=>{store.set('bmin',$('#bmin').value);bLeft=+$('#bmin').value*60;bFmt()};
+$('#bgo').onclick=()=>{if(bInt){clearInterval(bInt);bInt=0;$('#bgo').textContent='Start';return}
+ $('#bgo').textContent='Pause';bInt=setInterval(()=>{bLeft--;if(bLeft<=0){beep(0,880,.4);toast('Break: look 20 feet away for 20 seconds');bLeft=+$('#bmin').value*60}bFmt()},1000)};
+$('#brst').onclick=()=>{bLeft=+$('#bmin').value*60;bFmt()};
+
+// 14 wear log
+let ws=store.get('wstart',null),wI=0;const sess=store.get('wsess',[]);
+const hms=s=>Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const wRender=()=>{const day=new Date().toDateString();const today=sess.filter(x=>new Date(x[0]).toDateString()===day).reduce((a,x)=>a+x[1],0);
+ const max=Math.max(1,...sess.slice(-5).map(x=>x[1]));
+ $('#wlog').innerHTML='<p class="mute">Today: '+hms(today)+'</p>'+sess.slice(-5).reverse().map(x=>'<div class="mute">'+esc(new Date(x[0]).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+hms(x[1])+'</div><div class="bar"><i style="width:'+(x[1]/max*100)+'%"></i></div>').join('')};
+const wTick=()=>$('#wt').textContent=hms(ws?Math.floor((Date.now()-ws)/1000):0);
+const wRun=()=>{$('#wgo').textContent=ws?'End session':'Start session';clearInterval(wI);if(ws)wI=setInterval(wTick,1000);wTick()};
+$('#wgo').onclick=()=>{if(ws){sess.push([ws,Math.floor((Date.now()-ws)/1000)]);store.set('wsess',sess.slice(-200));ws=null}else ws=Date.now();store.set('wstart',ws);wRun();wRender()};
+wRun();wRender();
+
+// 16 size calc  (50° diagonal FOV, 16:9)
+const calc=()=>{const d=+$('#dist').value;const diag=2*d*Math.tan(25*Math.PI/180);const inch=diag/0.0254;const w=diag*16/Math.hypot(16,9),h=diag*9/Math.hypot(16,9);
+ $('#distv').textContent=d+' m';$('#diag').textContent=Math.round(inch)+'″';$('#diagx').textContent='About '+w.toFixed(2)+' × '+h.toFixed(2)+' m, like a TV that size at '+d+' m away.';$('#stageLbl').textContent='≈ '+Math.round(inch)+' in at '+d+' m'};
+$('#dist').oninput=calc;calc();
+
+// 17 profiles
+let profs=store.get('profs',[{n:'Flight movie',m:'Anchor',hz:'60 Hz',b:5,d:3},{n:'Laptop work',m:'Anchor',hz:'90 Hz',b:7,d:2},{n:'Gaming',m:'Follow',hz:'120 Hz',b:8,d:3}]);
+const pRender=()=>{$('#plist').innerHTML=(profs.length?'<p class="mute" style="margin-top:10px">Examples to start from; edit or delete them.</p>':'')+'<table>'+profs.map((p,i)=>'<tr><td><b>'+esc(p.n)+'</b><br><span class="mute">'+esc(p.m)+' · '+esc(p.hz)+' · bright '+p.b+' · dim '+p.d+'</span></td><td style="text-align:end;white-space:nowrap"><button class="b" data-l="'+i+'">Load</button> <button class="b" data-x="'+i+'" aria-label="Delete">✕</button></td></tr>').join('')+'</table>';
+ $$('[data-l]').forEach(b=>b.onclick=()=>{const p=profs[b.dataset.l];$('#pname').value=p.n;$('#pmode').value=p.m;$('#phz').value=p.hz;$('#pbri').value=p.b;$('#pdim').value=p.d;toast('Loaded “'+p.n+'”: set these on the glasses')});
+ $$('[data-x]').forEach(b=>b.onclick=()=>{profs.splice(b.dataset.x,1);store.set('profs',profs);pRender()})};
+$('#psave').onclick=()=>{const n=$('#pname').value.trim();if(!n){toast('Give the profile a name');return}
+ const p={n,m:$('#pmode').value,hz:$('#phz').value,b:+$('#pbri').value,d:+$('#pdim').value};const i=profs.findIndex(x=>x.n===n);if(i>=0)profs[i]=p;else profs.push(p);store.set('profs',profs);pRender();toast('Saved')};
+pRender();
+
+// 18 audio
+let ac=null;
+function beep(pan,f=440,dur=.6){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),p=ac.createStereoPanner();p.pan.value=pan;o.frequency.value=f;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);o.connect(g).connect(p).connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}catch{}}
+$$('[data-a]').forEach(b=>b.onclick=()=>beep(+b.dataset.a));
+$('#sweep').onclick=()=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(80,ac.currentTime);o.frequency.exponentialRampToValueAtTime(12000,ac.currentTime+5);g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+5)}catch{}};
+
+// 19 system check
+function compat(){if(!st)return;const chk=[['XREAL on USB',st.usb.length>0],['Glasses display',!!st.glasses],['HID access',st.hidOpen===0&&st.hid.length>0],['Refresh now',st.glasses?Math.round(st.glasses.current.hz)+' Hz':'—'],['macOS',st.macos],['App',st.go+' · '+st.arch]];
+$('#compat').innerHTML=chk.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="'+(v===false?'bad':'ok')+'">'+(v===true?'Yes':v===false?'No':esc(v))+'</td></tr>').join('')}
+
+// 20 notes
+$('#notes').value=store.get('notes','Firmware version:\nTop button / rocker:\nLong press:\nDouble press:\nDimming levels:\n');
+$('#notes').oninput=()=>store.set('notes',$('#notes').value);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Build conversation
+
+How this project was made, 16 December 2026, with Claude Code (Claude Opus 5.5).
+
+## 1. Request
+
+> Build an app that that help me control and set my xreal one glasses, give me 20 features that i can use
+
+**What was done:** designed a single-page control deck with 20 tools in four tabs (Connect, Display tests, Comfort, Setup & profiles). The first version used the browser's WebHID API to reach the glasses, plus full-screen canvas test patterns, timers, a screen-size calculator and saved profiles.
+
+Key decision: XREAL hasn't published a control protocol for the One, so features are honest about what they do. Settings that live on the glasses (brightness, dimming, anchor mode) are tracked and saved as profiles rather than faked as remote controls.
+
+## 2. Request
+
+> make it a local go app for macos
+
+**What was done:**
+
+- Checked the Mac: Go 1.27 installed, no Chrome or Edge (so WebHID wasn't an option), and the glasses were plugged in. `ioreg` showed `XREAL One` at USB `0x3318:0x0438`; `system_profiler` showed a display named `One` at 1920×1080 @ 120 Hz, mirrored, with EDID vendor `0x3647`.
+- Wrote `native.go` (cgo):
+  - **CoreGraphics:** list displays, list modes, change the glasses' resolution/refresh rate, mirror or extend.
+  - **IOKit HID manager:** match vendor `0x3318`, register input-report callbacks into a ring buffer, send output/feature reports, read feature reports.
+- Wrote `main.go`: embeds the UI, serves it on `127.0.0.1:8737`, exposes `/api/*`, opens the browser. Writes from other origins are refused.
+- Switched the UI from WebHID to the local API; feature 5 became native display control and feature 19 a system check.
+- Port 8787 was already taken by another app on this Mac, so the default became 8737.
+- Tested: the API found the glasses on USB, both HID interfaces (usage pages `0x41` vendor and `0x0C` consumer control), the display, and 33 usable modes (800×600 to 1920×1080 at 60/90/120 Hz). The UI loaded with live data and no console errors. Mode switching and mirror toggling were built but **not** exercised in testing, to avoid changing the live display mid-session.
+
+## 3. Request
+
+> save code and readme and convo and design ideas on https://github.com/jamalxcode/xreal-one-glasses
+
+**What was done:** added README, this log, `docs/DESIGN_IDEAS.md`, `build-app.sh` (makes `XREAL One Deck.app`), and pushed to `main`.
