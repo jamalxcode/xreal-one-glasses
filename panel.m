@@ -136,24 +136,24 @@ static void makePanel(void) {
 	WKWebViewConfiguration *cfg = [WKWebViewConfiguration new];
 	cfg.preferences.elementFullscreenEnabled = YES;
 	cfg.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
-	panelWeb = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 1180, 820) configuration:cfg];
+	panelWeb = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 940, 660) configuration:cfg];
 	[cfg release];
 	panelWeb.UIDelegate = panelDel;
 	panelWeb.navigationDelegate = panelDel;
 	panelWeb.allowsBackForwardNavigationGestures = NO;
 
-	panelWin = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 1180, 820)
+	panelWin = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, 940, 660)
 		styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
 		          NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable
 		backing:NSBackingStoreBuffered defer:NO];
 	panelWin.releasedWhenClosed = NO;
 	panelWin.title = @"XREAL One Deck";
-	panelWin.minSize = NSMakeSize(560, 420);
+	panelWin.minSize = NSMakeSize(480, 360);
 	panelWin.contentView = panelWeb;
 	panelWin.delegate = panelDel;
 	panelWin.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
 	[panelWin center];
-	[panelWin setFrameAutosaveName:@"XDControlPanel"];
+	[panelWin setFrameAutosaveName:@"XDControlPanelCompact"];
 }
 
 static NSString *noFragment(NSString *s) {

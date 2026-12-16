@@ -9,32 +9,35 @@
 :root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0d0f12);--panel:light-dark(#fff,#171a1f);--line:light-dark(#d8d8d4,#2a2f37);--ink:light-dark(#111,#eef0f3);--mute:light-dark(#555,#9aa3ad);--acc:#ff3b2f;--sup:light-dark(#1f2a36,#c9d3de)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,system-ui,sans-serif;overflow-x:clip}
-h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 10px;font-weight:700}
-h2{font-size:24px;margin:0 0 4px}h3{font-size:17px;margin:0 0 6px}
-p{margin:0 0 10px;max-width:70ch}.mute{color:var(--mute);font-size:14px}
-header{background:#0d0f12;color:#eef0f3;padding:28px 16px 0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:17px;line-height:1.2;margin:0;font-weight:700;white-space:nowrap}
+h2{font-size:19px;margin:0 0 2px}h3{font-size:15px;margin:0 0 4px}
+p{margin:0 0 6px;max-width:70ch}.mute{color:var(--mute);font-size:13px}
+header{background:#0d0f12;color:#eef0f3;padding:10px 14px 0;position:sticky;top:0;z-index:20}
 .wrap{max-width:1240px;margin:0 auto}
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:center}
-@media(max-width:800px){.hero{grid-template-columns:minmax(0,1fr)}}
-.hero p{color:#b8c0c9}
-#stage{width:100%;aspect-ratio:16/8;display:block}
-nav{display:flex;gap:4px;overflow-x:auto;margin-top:18px}
-nav button{background:none;border:0;color:#9aa3ad;font:inherit;font-weight:500;padding:12px 16px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#stage{width:46px;height:auto;display:block;flex:none}
+.slbl{color:#9aa3ad;font-size:12px;white-space:nowrap}
+.about{margin-inline-start:auto;font-size:13px;color:#b8c0c9;position:relative}
+.about summary{cursor:pointer;color:#9aa3ad;list-style:none;padding:2px 8px;border:1px solid #2a2f37;border-radius:6px}
+.about[open] summary{color:#fff}
+.about .pop{position:absolute;right:0;top:calc(100% + 4px);width:min(440px,80vw);background:#171a1f;border:1px solid #2a2f37;border-radius:8px;padding:10px 12px;z-index:30}
+nav{display:flex;gap:2px;overflow-x:auto;margin-top:6px}
+nav button{background:none;border:0;color:#9aa3ad;font:inherit;font-size:14px;font-weight:500;padding:6px 11px;min-height:34px;border-bottom:3px solid transparent;cursor:pointer;flex:none}
 nav button[aria-selected=true]{color:#fff;border-color:var(--acc)}
-main{padding:24px 16px 60px}
+main{padding:12px 14px 32px}
 section.tab{display:none}section.tab.on{display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:10px;margin-top:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .card.wide{grid-column:1/-1}
 .n{display:inline-block;background:var(--acc);color:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:1px 8px;margin-inline-end:6px;vertical-align:2px}
-button.b,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 14px}
+button.b,select,input{font:inherit;font-size:14px;min-height:32px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:4px 10px}
 button.b{cursor:pointer;font-weight:500}button.b.p{background:var(--acc);border-color:var(--acc);color:#fff}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 input[type=range]{padding:0;flex:1;accent-color:var(--acc)}
 pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;max-height:200px;overflow:auto;margin:8px 0 0;white-space:pre-wrap;word-break:break-all}
-.big{font-size:44px;font-weight:700;line-height:1}
+.big{font-size:32px;font-weight:700;line-height:1}
 .ok{color:#1a9b4b}.bad{color:var(--acc)}
 table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
 .bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
@@ -62,23 +65,14 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
 </head>
 <body>
 <header><div class="wrap">
- <div class="hero">
-  <div>
-   <h1>XREAL One control deck</h1>
+ <div class="top">
+  <svg id="stage" viewBox="0 0 250 60" aria-hidden="true"><g fill="none" stroke="#eef0f3" stroke-width="7"><rect x="40" y="8" width="80" height="40" rx="18"/><rect x="130" y="8" width="80" height="40" rx="18"/><path d="M120 24 q5 -6 10 0M40 22 L4 16M210 22 L246 16"/></g><circle id="dot" cx="125" cy="44" r="7" fill="#9aa3ad"/></svg>
+  <h1>XREAL One Deck</h1>
+  <span id="stageLbl" class="slbl">≈ 147 in at 4 m</span>
+  <details class="about"><summary>About</summary><div class="pop">
    <p>Use-case modes and twenty-one tools to connect, tune, test and look after your glasses. Plug them into this computer by USB‑C, then mirror your Mac onto them or drag this window across in extended mode.</p>
-   <p class="mute" style="color:#9aa3ad">Runs locally on your Mac: it reads the glasses over USB and switches their resolution, refresh rate and mirroring through macOS. On-glasses settings such as brightness and dimming stay on the glasses' buttons; this deck helps you test, save and track them.</p>
-  </div>
-  <svg id="stage" viewBox="0 0 640 320" aria-label="Glasses projecting a virtual screen">
-   <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff3b2f" stop-opacity=".35"/><stop offset="1" stop-color="#ff3b2f" stop-opacity="0"/></linearGradient></defs>
-   <polygon points="210,280 430,280 600,20 40,20" fill="url(#g)"/>
-   <rect x="40" y="20" width="560" height="150" rx="6" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/>
-   <g fill="#2a2f37"><rect x="60" y="40" width="200" height="12" rx="3"/><rect x="60" y="62" width="140" height="8" rx="3"/><rect x="60" y="80" width="250" height="70" rx="4"/><rect x="330" y="40" width="250" height="110" rx="4"/></g>
-   <text x="590" y="162" fill="#9aa3ad" font-size="12" text-anchor="end" id="stageLbl">≈ 147 in at 4 m</text>
-   <g fill="#0d0f12" stroke="#eef0f3" stroke-width="5"><rect x="205" y="262" width="100" height="44" rx="20"/><rect x="335" y="262" width="100" height="44" rx="20"/></g>
-   <path d="M305 278 q15 -10 30 0" fill="none" stroke="#eef0f3" stroke-width="5"/>
-   <path d="M205 276 L150 268 M435 276 L490 268" stroke="#eef0f3" stroke-width="5"/>
-   <circle id="dot" cx="320" cy="284" r="5" fill="#9aa3ad"/>
-  </svg>
+   <p>Runs locally on your Mac: it reads the glasses over USB and switches their resolution, refresh rate and mirroring through macOS. On-glasses settings such as brightness and dimming stay on the glasses' buttons; this deck helps you test, save and track them.</p>
+  </div></details>
  </div>
  <nav role="tablist">
   <button role="tab" data-t="modes">Modes</button>

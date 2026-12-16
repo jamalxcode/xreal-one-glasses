@@ -76,3 +76,9 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > the control panel should be an app, not goingto a web browser, other interface feaatures the same. fix it
 
 **What was done (v0.4.2):** the control panel is now a native window (`panel.m`, WebKit) inside the app instead of a browser tab. The page and every feature are the same. While the window is open the app shows in the Dock with standard Edit, View and Window menus (copy, paste, reload, full screen, close); closing it leaves the menu bar icon running. Opening the app again, *Open control panel*, and modes that open a view (Reading, Console guide) all go to that window. File pickers, confirm dialogs and full screen work in the window; links to other sites open in the browser. After an update the window reopens if it was open. Text saved in the browser before (for example the reading view's last text) doesn't carry over, because the window has its own storage; profiles and wear history live in the app and are unaffected.
+
+## Request 10
+
+> the glasses window is unescarily large, make it more compact but preserving all functionality
+
+**What was done (v0.4.3):** the window opens at 940×660 instead of 1180×820 (it can shrink to 480×360 and remembers its size). The big title area and glasses drawing became one slim bar that stays at the top: a small glasses icon whose dot turns green when they're connected, the title, the virtual-screen size label, and an *About* button holding the intro text. Text, buttons, cards and spacing are tighter, so the Modes tab fits three cards across. All tabs, tools and views are unchanged.
