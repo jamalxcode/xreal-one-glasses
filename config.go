@@ -40,6 +40,8 @@ type Config struct {
 	ActiveStart int64     `json:"activeStart,omitempty"` // unix ms of the open session
 	LastSeen    int64     `json:"lastSeen,omitempty"`    // unix ms the glasses were last seen
 	Imported    bool      `json:"imported,omitempty"`    // browser data already migrated
+	ActiveMode  string    `json:"activeMode,omitempty"`  // running use-case mode
+	SecondPlace string    `json:"secondPlace,omitempty"` // above, left or right
 }
 
 var (
@@ -281,6 +283,12 @@ func wearLoop() {
 			closeSessionLocked(now)
 			saveConfigLocked()
 			lastSave = now
+			go func() {
+				if m := modeByID(activeMode()); m != nil && m.Ongoing {
+					modeOff()
+					notify(m.Name+" turned off", "The glasses were unplugged, so the Mac can sleep again.")
+				}
+			}()
 		case c:
 			cfg.LastSeen = now
 			if now-lastSave > 60*1000 {

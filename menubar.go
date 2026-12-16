@@ -47,17 +47,34 @@ func menuSetUpdate(label string, install bool) {
 	cstr(label, func(c *C.char) { C.menubarSetUpdate(c, C.int(i)) })
 }
 
-// menuRefreshProfiles rebuilds the "Apply profile" submenu from the config.
+// menuRefreshProfiles rebuilds the "Modes & profiles" submenu: the use-case
+// modes, a separator, then the saved profiles. Indexes follow that order.
 func menuRefreshProfiles() {
 	cfgMu.Lock()
-	names := make([]string, len(cfg.Profiles))
-	auto := -1
-	for i, p := range cfg.Profiles {
-		names[i] = strings.ReplaceAll(p.Name, "\n", " ")
-		if p.Name == cfg.AutoProfile {
-			auto = i
-			names[i] += "  (on connect)"
+	active := cfg.ActiveMode
+	var names []string
+	for _, m := range useModes {
+		n := m.Name
+		switch {
+		case m.ID == active:
+			n = "✓ " + n
+		case m.Kind != "apply":
+			n += "…"
 		}
+		names = append(names, n)
+	}
+	if active != "" {
+		names = append(names, "Turn off "+modeByID(active).Name)
+	}
+	names = append(names, "-")
+	auto := -1
+	for _, p := range cfg.Profiles {
+		n := strings.ReplaceAll(p.Name, "\n", " ")
+		if p.Name == cfg.AutoProfile {
+			auto = len(names)
+			n += "  (on connect)"
+		}
+		names = append(names, n)
 	}
 	cfgMu.Unlock()
 	cstr(strings.Join(names, "\n"), func(c *C.char) { C.menubarSetProfiles(c, C.int(auto)) })
@@ -96,6 +113,37 @@ func handleMenu(action, index int) {
 	case mOpen:
 		exec.Command("open", baseURL).Start()
 	case mProfile:
+		if index < len(useModes) {
+			m := useModes[index]
+			res, err := startMode(m.ID, "")
+			switch {
+			case err != nil:
+				notify("Couldn’t start "+m.Name, err.Error())
+			case res.Open != "":
+				exec.Command("open", baseURL+"/#"+res.Open).Start()
+			default:
+				body := strings.Join(res.Done, " · ")
+				if len(res.Notes) > 0 {
+					body += ". " + strings.Join(res.Notes, " ")
+				}
+				if len(m.Checklist) > 0 {
+					body += ". On the glasses: " + strings.Join(m.Checklist, "; ")
+				}
+				notify(m.Name+" on", body)
+			}
+			return
+		}
+		index -= len(useModes)
+		if active := activeMode(); active != "" {
+			if index == 0 {
+				name := modeByID(active).Name
+				modeOff()
+				notify(name+" off", "The Mac can sleep normally again.")
+				return
+			}
+			index--
+		}
+		index-- // the separator
 		cfgMu.Lock()
 		var p *Profile
 		if index >= 0 && index < len(cfg.Profiles) {

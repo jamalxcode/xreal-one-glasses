@@ -56,3 +56,15 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 - **CI** on every push (gofmt, vet, tests, build) and first unit tests.
 - Released v0.3.0 and updated the installed app through its own updater.
 - v0.3.1: after an update the app relaunches through macOS instead of replacing itself in place, so the menu bar icon comes back.
+
+## 7. Request
+
+> give me 20 ways to make the glasses useful
+
+**What was done:** answered in the chat with a list of 20 uses for the glasses with this app. The user picked six to build.
+
+## 8. Request
+
+> do 2 3 7 8 11 16
+
+**What was done (v0.4.0):** a **Modes** tab and a *Modes & profiles* menu with six use-case modes: Second monitor, Ultrawide desk, Cinema in bed, In-flight cinema, Console gaming and Low-vision reading. Each card is honest about the split: the Mac part is done in one click (layout, resolution, refresh, screen placement, keeping the Mac awake), and the on-glasses part is a short checklist. Ultrawide only selects a 32:9 resolution the glasses actually offer. Cinema modes keep the Mac awake with a power assertion that is released when the mode is turned off or the glasses are unplugged. In-flight adds a battery panel and a 45-minute break reminder. Console gaming is a guide only. The reading view has large high-contrast text, line spacing, a line guide, read-aloud and a button to open macOS Zoom settings.

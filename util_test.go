@@ -47,3 +47,30 @@ func TestProfileSummary(t *testing.T) {
 		t.Errorf("empty summary = %q", got)
 	}
 }
+
+func TestParsePmset(t *testing.T) {
+	out := "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=123)\t87%; discharging; 5:12 remaining present: true\n"
+	b := parsePmset(out)
+	if !b.Present || b.Percent != 87 || b.State != "discharging" || b.Remaining != "5:12" || b.Source != "Battery Power" {
+		t.Errorf("parsePmset = %+v", b)
+	}
+	b = parsePmset("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true\n")
+	if b.Percent != 100 || b.State != "charged" {
+		t.Errorf("charged = %+v", b)
+	}
+	b = parsePmset("Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t64%; charging; (no estimate) present: true\n")
+	if b.Remaining != "" || b.State != "charging" {
+		t.Errorf("no estimate = %+v", b)
+	}
+	if parsePmset("Now drawing from 'AC Power'\n").Present {
+		t.Error("desktop Mac should have no battery")
+	}
+}
+
+func TestModesDefined(t *testing.T) {
+	for _, id := range []string{"second", "ultrawide", "cinema", "flight", "console", "reading"} {
+		if modeByID(id) == nil {
+			t.Errorf("mode %q missing", id)
+		}
+	}
+}

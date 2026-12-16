@@ -224,6 +224,7 @@ func main() {
 	hidStart(usbVendor)
 	go syncBundleVersion()
 	go wearLoop()
+	go func() { time.Sleep(2 * time.Second); resumeMode() }()
 
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(webFS, "web")
@@ -345,6 +346,46 @@ func main() {
 			return
 		}
 		writeJSON(w, map[string]string{"ok": "true", "summary": profileSummary(*p)})
+	})
+
+	mux.HandleFunc("GET /api/usemodes", func(w http.ResponseWriter, r *http.Request) {
+		cfgMu.Lock()
+		place := cfg.SecondPlace
+		cfgMu.Unlock()
+		writeJSON(w, map[string]any{"modes": useModes, "active": activeMode(), "awake": awakeActive(), "secondPlace": place})
+	})
+	mux.HandleFunc("POST /api/usemodes/start", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ ID, Place string }
+		if err := readBody(r, &req); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		res, err := startMode(req.ID, req.Place)
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		writeJSON(w, res)
+	})
+	mux.HandleFunc("POST /api/usemodes/off", func(w http.ResponseWriter, r *http.Request) {
+		modeOff()
+		ok(w)
+	})
+	mux.HandleFunc("GET /api/battery", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, battery())
+	})
+	// Opens Accessibility > Zoom in System Settings; nothing is changed.
+	mux.HandleFunc("POST /api/open-zoom-settings", func(w http.ResponseWriter, r *http.Request) {
+		for _, u := range []string{
+			"x-apple.systempreferences:com.apple.Accessibility-Settings.extension?Zoom",
+			"x-apple.systempreferences:com.apple.preference.universalaccess?Seeing_Zoom",
+		} {
+			if exec.Command("open", u).Run() == nil {
+				ok(w)
+				return
+			}
+		}
+		fail(w, 500, fmt.Errorf("couldn't open System Settings"))
 	})
 
 	mux.HandleFunc("GET /api/wear", func(w http.ResponseWriter, r *http.Request) {

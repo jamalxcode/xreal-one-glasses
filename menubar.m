@@ -48,7 +48,7 @@ void menubarRun(void) {
 		[menu addItem:[NSMenuItem separatorItem]];
 
 		[menu addItem:mk(@"Open control panel", XD_OPEN, 0)];
-		profilesMI = [[NSMenuItem alloc] initWithTitle:@"Apply profile" action:nil keyEquivalent:@""];
+		profilesMI = [[NSMenuItem alloc] initWithTitle:@"Modes & profiles" action:nil keyEquivalent:@""];
 		profilesMI.submenu = [NSMenu new];
 		profilesMI.submenu.autoenablesItems = NO;
 		[menu addItem:profilesMI];
@@ -86,6 +86,10 @@ void menubarSetProfiles(const char *names, int autoIdx) {
 			[sub removeAllItems];
 			NSArray *parts = joined.length ? [joined componentsSeparatedByString:@"\n"] : @[];
 			for (NSUInteger i = 0; i < parts.count && i < 999; i++) {
+				if ([parts[i] isEqualToString:@"-"]) {
+					[sub addItem:[NSMenuItem separatorItem]];
+					continue;
+				}
 				NSMenuItem *m = mk(parts[i], XD_PROFILE, (int)i);
 				if ((int)i == autoIdx) m.toolTip = @"Applied automatically when the glasses connect";
 				[sub addItem:m];

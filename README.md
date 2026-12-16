@@ -22,12 +22,25 @@ To get a double-clickable app:
 
 This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or with `pkill xreal-deck`). Or download `XREAL-One-Deck-macOS.zip` from the [latest release](https://github.com/jamalxcode/xreal-one-glasses/releases/latest).
 
+## Modes
+
+A **Modes** tab (and the menu bar's *Modes & profiles* list) has one-click setups. Each card says what the Mac changes and gives a short checklist of what you set on the glasses with their own buttons, because the app can't change on-glasses settings.
+
+| Mode | The Mac does | You do on the glasses |
+|---|---|---|
+| Second monitor | Extended desktop, 1920×1080 at 120 Hz (90 if 120 isn't offered), glasses screen placed above, left or right of the Mac screen | Anchor |
+| Ultrawide desk | Extended desktop; picks a 32:9 resolution only if the glasses offer one, and says so if they don't | Turn on Ultrawide, then start the mode again |
+| Cinema in bed | Mirror, 120 Hz (5 × 24 fps), keeps the Mac awake until the mode is turned off or the glasses are unplugged | Dimming to maximum, Anchor |
+| In-flight cinema | As cinema, plus a 45-minute break reminder and a battery panel (charge and time left) | Dimming to maximum, Anchor, lower brightness to save battery |
+| Console gaming | Nothing; a guide to connecting a Switch, PlayStation or Xbox (video adapters with power pass-through, usually 60 Hz) | Anchor, brightness and dimming for the room |
+| Low-vision reading | Opens a reading view: paste text or open .txt/.md, text up to 160 px, yellow/white on black or black on white, line spacing, a line guide, read aloud, and a button that opens Accessibility › Zoom in System Settings | Brightness up, dimming down |
+
 ## Menu bar
 
 The app lives in the menu bar (glasses icon) and has no Dock icon. The menu shows whether the glasses are connected and their current mode, and has:
 
 - **Open control panel** (opening the app again does the same)
-- **Apply profile**: your saved profiles, one click each
+- **Modes & profiles**: the six modes (with a tick on the running one and a *Turn off* item), then your saved profiles
 - **Check for updates** / **Install update**
 - **Launch at login** (adds a LaunchAgent; only when run from the .app)
 - **Quit**
@@ -86,6 +99,11 @@ git tag v$(cat VERSION) && git push origin v$(cat VERSION)
 | POST | `/api/mode` | `{"ID":2,"W":1920,"H":1080,"PW":1920,"Hz":90}` |
 | GET / POST | `/api/profiles` | `{"profiles":[…],"auto":"Laptop work"}` |
 | POST | `/api/profiles/apply` | `{"Name":"Laptop work"}` |
+| GET | `/api/usemodes` | – |
+| POST | `/api/usemodes/start` | `{"ID":"second","Place":"above"}` |
+| POST | `/api/usemodes/off` | – |
+| GET | `/api/battery` | – |
+| POST | `/api/open-zoom-settings` | – |
 | GET | `/api/wear` | – |
 | POST | `/api/wear/import` | `{"Sessions":[[startMs,secs],…]}` |
 | POST | `/api/mirror` | `{"Mirror":true}` |
@@ -102,6 +120,8 @@ main.go        HTTP server, USB detection, API routes
 native.go      cgo: CoreGraphics display control + IOKit HID manager
 menubar.go/.m  menu bar icon (Cocoa) and launch at login
 config.go      profiles, auto-apply on connect, wear tracking
+modes.go       use-case modes and battery status
+power.go       cgo: keep-awake assertion and display placement
 util_test.go   unit tests
 updater.go     GitHub-release self-updater
 VERSION        current version
