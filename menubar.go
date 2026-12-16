@@ -1,7 +1,7 @@
 package main
 
 /*
-#cgo LDFLAGS: -framework Cocoa -framework WebKit
+#cgo LDFLAGS: -framework Cocoa -framework WebKit -framework Carbon
 #include <stdlib.h>
 #include "menubar.h"
 */
@@ -21,8 +21,8 @@ import (
 
 // Menu actions, matching the enum in menubar.h.
 const (
-	mOpen = 1 + iota
-	mProfile
+	mOpen    = 1 + iota
+	mProfile // unused: modes and profiles send commands
 	mUpdate
 	mLogin
 	mQuit
@@ -48,36 +48,69 @@ func menuSetUpdate(label string, install bool) {
 }
 
 // menuRefreshProfiles rebuilds the "Modes & profiles" submenu: the use-case
-// modes, a separator, then the saved profiles. Indexes follow that order.
+// modes, a turn-off item, a separator, then the saved profiles. Each item
+// carries its command, so a click acts on the item shown even if the list
+// changed while the menu was open. Lines are "command\ttitle\tkey\ttooltip".
 func menuRefreshProfiles() {
+	clean := strings.NewReplacer("\n", " ", "\t", " ").Replace
 	cfgMu.Lock()
 	active := cfg.ActiveMode
-	var names []string
+	var lines []string
 	for _, m := range useModes {
 		n := m.Name
+		tip := m.Blurb
 		switch {
 		case m.ID == active:
 			n = "✓ " + n
+			tip = "On. Choose again to turn it off and restore your screens."
 		case m.Kind != "apply":
 			n += "…"
 		}
-		names = append(names, n)
+		lines = append(lines, "mode:"+m.ID+"\t"+n+"\t"+hotkeyFor("mode:"+m.ID)+"\t"+clean(tip))
 	}
-	if active != "" {
-		names = append(names, "Turn off "+modeByID(active).Name)
-	}
-	names = append(names, "-")
-	auto := -1
-	for _, p := range cfg.Profiles {
-		n := strings.ReplaceAll(p.Name, "\n", " ")
-		if p.Name == cfg.AutoProfile {
-			auto = len(names)
-			n += "  (on connect)"
+	if active != "" || cfg.Saved != nil {
+		name := "mode"
+		if m := modeByID(active); m != nil {
+			name = m.Name
 		}
-		names = append(names, n)
+		lines = append(lines, "off\tTurn off "+name+" and restore screens\t0\tPuts your screens back as they were before the mode")
+	}
+	lines = append(lines, "-")
+	for _, p := range cfg.Profiles {
+		n, tip := clean(p.Name), profileSummary(p)
+		if p.Name == cfg.AutoProfile {
+			n += "  (on connect)"
+			tip += ". Applied automatically when the glasses connect"
+		}
+		lines = append(lines, "profile:"+clean(p.Name)+"\t"+n+"\t\t"+clean(tip))
 	}
 	cfgMu.Unlock()
-	cstr(strings.Join(names, "\n"), func(c *C.char) { C.menubarSetProfiles(c, C.int(auto)) })
+	cstr(strings.Join(lines, "\n"), func(c *C.char) { C.menubarSetProfiles(c) })
+}
+
+//export goCommand
+func goCommand(c *C.char, toggle C.int) {
+	cmd := C.GoString(c)
+	go runCommand(cmd, toggle != 0)
+}
+
+//export goOpenURL
+func goOpenURL(c *C.char) {
+	u := C.GoString(c)
+	go openLink(u)
+}
+
+//export goHotkey
+func goHotkey(i C.int) {
+	if n := int(i); n >= 0 && n < len(hotkeys) {
+		go runCommand(hotkeys[n].Cmd, true)
+	}
+}
+
+func registerHotkeys() {
+	for i, h := range hotkeys {
+		C.hotkeyRegister(C.int(i), C.int(h.Code))
+	}
 }
 
 func menuRefreshUpdate() {
@@ -112,53 +145,6 @@ func handleMenu(action, index int) {
 	switch action {
 	case mOpen:
 		openPanel("")
-	case mProfile:
-		if index < len(useModes) {
-			m := useModes[index]
-			res, err := startMode(m.ID, "")
-			switch {
-			case err != nil:
-				notify("Couldn’t start "+m.Name, err.Error())
-			case res.Open != "":
-				openPanel(res.Open)
-			default:
-				body := strings.Join(res.Done, " · ")
-				if len(res.Notes) > 0 {
-					body += ". " + strings.Join(res.Notes, " ")
-				}
-				if len(m.Checklist) > 0 {
-					body += ". On the glasses: " + strings.Join(m.Checklist, "; ")
-				}
-				notify(m.Name+" on", body)
-			}
-			return
-		}
-		index -= len(useModes)
-		if active := activeMode(); active != "" {
-			if index == 0 {
-				name := modeByID(active).Name
-				modeOff()
-				notify(name+" off", "The Mac can sleep normally again.")
-				return
-			}
-			index--
-		}
-		index-- // the separator
-		cfgMu.Lock()
-		var p *Profile
-		if index >= 0 && index < len(cfg.Profiles) {
-			cp := cfg.Profiles[index]
-			p = &cp
-		}
-		cfgMu.Unlock()
-		if p == nil {
-			return
-		}
-		if err := applyProfile(*p); err != nil {
-			notify("Couldn’t apply “"+p.Name+"”", err.Error())
-		} else {
-			notify("Applied “"+p.Name+"”", profileSummary(*p))
-		}
 	case mUpdate:
 		if index == 1 {
 			if err := beginUpdate(); err != nil {
@@ -277,6 +263,7 @@ func statusLine() string {
 }
 
 func runMenubar() {
+	registerHotkeys()
 	go menuLoop()
 	log.Printf("menu bar ready")
 	C.menubarRun()

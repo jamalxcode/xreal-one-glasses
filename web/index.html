@@ -272,8 +272,8 @@ html.gv nav button{font-size:16px}html.gv button.pick{font-size:15px}html.gv .ch
 
 <section class="tab" id="modes">
  <h2>Modes</h2>
- <p class="mute">Ready-made setups for common uses. Each one changes what the Mac can change, and lists what you set on the glasses with their own buttons. Also in the menu bar icon.</p>
- <div id="mactive" role="status"><b id="mactname"></b><span id="mactinfo"></span><button class="b" id="mactoff">Turn off</button></div>
+ <p class="mute">Ready-made setups for common uses. Each one changes what the Mac can change, and lists what you set on the glasses with their own buttons. Turning a mode off puts your screens back as they were. Also in the menu bar icon.</p>
+ <div id="mactive" role="status"><b id="mactname"></b><span id="mactinfo"></span><button class="b" id="mactoff">Turn off &amp; restore screens</button></div>
  <div class="grid" id="mcards"><p class="mute">Loading modes…</p></div>
  <div class="card wide" id="reader" data-sub>
   <h3>Reading view</h3>
@@ -545,7 +545,7 @@ const pRender=()=>{
  $('#plist').innerHTML=profs.map((p,i)=>{const mac=[resLabel(p),p.hz,p.lay==='mirror'?'mirrored':p.lay==='extend'?'extended':''].filter(Boolean).join(' · ')||'no Mac-side settings';
   const tip=p.n+': '+mac+'. Glasses: '+p.m+', brightness '+p.b+', dimming '+p.d+(p.n===autoP?'. Applied on connect':'');
   return '<span class="pchip'+(p.n===autoP?' auto':'')+'" title="'+esc(tip)+'"><button data-ap="'+i+'">'+ic('play')+' '+esc(p.n)+'</button><button data-l="'+i+'" aria-label="Edit">✎</button><button data-x="'+i+'" aria-label="Delete">✕</button></span>'}).join('')||'<span class="mute">No profiles yet</span>';
- $$('[data-ap]').forEach(b=>b.onclick=async()=>{const p=profs[b.dataset.ap];b.disabled=true;try{const r=await api('/api/profiles/apply',{Name:p.n});toast('Applied “'+p.n+'”: '+r.summary+'. On the glasses: '+p.m+', brightness '+p.b+', dimming '+p.d);setTimeout(poll,1500)}catch(e){toast(e.message)}b.disabled=false});
+ $$('[data-ap]').forEach(b=>b.onclick=async()=>{const p=profs[b.dataset.ap];b.disabled=true;try{const r=await api('/api/profiles/apply',{Name:p.n});toast('Applied “'+p.n+'”: '+r.summary+'. On the glasses: '+p.m+', brightness '+p.b+', dimming '+p.d);setTimeout(poll,1500);getUM(true)}catch(e){toast(e.message)}b.disabled=false});
  $$('[data-l]').forEach(b=>b.onclick=()=>{const p=profs[b.dataset.l];$('#pname').value=p.n;$('#pmode').value=p.m;$('#phz').value=p.hz||'';$('#pbri').value=p.b;$('#pdim').value=p.d;$('#play').value=p.lay||'';const v=p.w?p.w+','+p.h+','+(p.hi?1:0):'';if(v&&![...$('#pres').options].some(o=>o.value===v))$('#pres').insertAdjacentHTML('beforeend','<option value="'+v+'">'+esc(resLabel(p))+'</option>');$('#pres').value=v;$('.pnew').open=true;$('#pname').focus()});
  $$('[data-x]').forEach(b=>b.onclick=()=>{const p=profs.splice(b.dataset.x,1)[0];if(p&&p.n===autoP)autoP='';pSave();pRender();toast('Deleted “'+p.n+'”')})};
 $('#psave').onclick=()=>{const n=$('#pname').value.trim();if(!n){toast('Give the profile a name');return}
@@ -606,24 +606,28 @@ const scenes={
   +'<text x="34" y="27" font-size="20" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">Big, clear</text><text x="34" y="58" font-size="22" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">text to read</text><text x="34" y="86" font-size="20" font-weight="700" fill="#ffeb3b" opacity=".6" font-family="-apple-system,system-ui">line by line</text><path d="M196 42l10 6-10 6" fill="#ffeb3b"/>','Very large yellow text on black with a line guide')};
 const umRender=()=>{if(!um)return;const act=um.modes.find(m=>m.id===um.active);
  $('#mactive').style.display=act?'flex':'none';
- if(act){$('#mactname').textContent=act.name+' is on';$('#mactinfo').textContent=um.awake?'Keeping the Mac awake':''}
+ if(act){$('#mactname').textContent=act.name+' is on';$('#mactinfo').textContent=[um.awake?'Keeping the Mac awake':'',um.saved?'Your previous screen setup is saved':''].filter(Boolean).join(' · ')}
  $('#mcards').innerHTML=um.modes.map(m=>{const on=m.id===um.active,f=modeFlow[m.id]||{};
   // Icon-only steps; each step's name and full explanation show on hover.
   const chips=(list,long,todo)=>(list||[]).map((x,i)=>{const tip=esc(x[1]+((long||[])[i]?': '+(long||[])[i]:''));return todo?'<button class="chip ico" title="'+tip+'" aria-label="'+tip+'" data-todo>'+ic(x[0])+'</button>':'<span class="chip ico" title="'+tip+'" role="img" aria-label="'+tip+'">'+ic(x[0])+'</span>'}).join('');
-  let h='<div class="card tile'+(on?' on':'')+'" id="mode-'+esc(m.id)+'" title="'+esc(m.blurb)+'"><h3>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'</h3>'+(m.id==='second'?sceneSecond(um.secondPlace):(scenes[m.id]||''));
+  let h='<div class="card tile'+(on?' on':'')+'" id="mode-'+esc(m.id)+'" title="'+esc(m.blurb+(m.key?' Shortcut: '+m.key+' (press again to turn off).':''))+'"><h3>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'</h3>'+(m.id==='second'?sceneSecond(um.secondPlace):(scenes[m.id]||''));
   const macLong=m.kind==='guide'?m.guide:m.mac;
   h+='<div class="flow">';
   if(f.mac)h+='<span class="grp"><span class="who" title="'+(m.kind==='guide'?'What you need':'The Mac does this')+'">'+ic(m.kind==='guide'?'pad':'mac')+'</span>'+chips(f.mac,macLong)+(m.id==='second'?'<select id="mplace" aria-label="Where the glasses screen goes">'+Object.entries(placeLbl).map(([k,v])=>'<option value="'+k+'"'+(um.secondPlace===k?' selected':'')+'>'+v.replace(' the Mac screen','')+'</option>').join('')+'</select>':'')+'</span>';
   if(f.gl)h+='<span class="grp"><span class="who" title="You do this on the glasses (click to tick)">'+ic('glasses')+'</span>'+chips(f.gl,m.checklist,true)+'</span>';
   if(m.id==='flight')h+='<span class="chip" id="batt" title="Battery. Tip: lower the glasses’ brightness; they draw power from the Mac.">…</span>';
-  if(m.kind==='apply')h+='<span class="go">'+(on?'<button class="b" data-moff="1">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">'+ic('play')+' Start</button>')+'</span>';
+  if(m.kind==='apply')h+='<span class="go">'+(m.key?'<kbd class="mute" title="Shortcut from any app; press again to turn off" style="font:12px system-ui">'+esc(m.key)+'</kbd>':'')+(on?'<button class="b" data-moff="1" title="Turn off and put your screens back as they were">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">'+ic('play')+' Start</button>')+'</span>';
   if(m.kind==='reader')h+='<span class="go"><button class="b p" data-mstart="reading">'+ic('text')+' Open</button></span>';
   h+='</div>';
-  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div>'}).join('');
+  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div>'}).join('')
+  +'<div class="card tile" id="mode-keys"><h3>Shortcuts &amp; links</h3><p class="mute" style="margin:4px 0">Start or stop a mode from any app. Turning a mode off puts your screens back as they were.</p><table style="font-size:13px">'
+  +um.modes.filter(m=>m.key).map(m=>'<tr><td><kbd>'+esc(m.key)+'</kbd></td><td>'+esc(m.name)+'</td></tr>').join('')+(um.offKey?'<tr><td><kbd>'+esc(um.offKey)+'</kbd></td><td>Turn off &amp; restore screens</td></tr>':'')
+  +'</table><span class="go"><button class="b" id="mlinks">'+ic('info')+' Links for Shortcuts</button></span></div>';
  $$('[data-todo]').forEach(b=>b.onclick=()=>b.classList.toggle('done'));
  const mp=$('#mplace');if(mp)mp.onchange=()=>{const sc=$('#mode-second .scene');if(sc)sc.outerHTML=sceneSecond(mp.value)};
  $$('[data-mstart]').forEach(b=>b.onclick=()=>startUM(b.dataset.mstart,b));
  $$('[data-moff]').forEach(b=>b.onclick=umOff);
+ $('#mlinks').onclick=linksHelp;
  getBatt()};
 const getUM=async(force)=>{try{const n=await api('/api/usemodes');if(!force&&um&&JSON.stringify(n)===JSON.stringify(um))return;um=n;umRender()}catch(e){$('#mcards').textContent='Couldn’t load modes: '+e.message}};
 const startUM=async(id,b)=>{const out=$('#mres-'+id);if(b)b.disabled=true;if(out)out.textContent='Working…';
@@ -631,7 +635,8 @@ const startUM=async(id,b)=>{const out=$('#mres-'+id);if(b)b.disabled=true;if(out
   if(r.open==='reading'){openReader();if(out)out.textContent='';}
   else{await getUM(true);const o=$('#mres-'+id);if(o)o.innerHTML=(r.done||[]).length?'<span class="ok" title="'+esc((r.done||[]).join(' · '))+'">✓ Done</span>':'';o.innerHTML+=(r.notes||[]).map(n=>' <span class="bad">'+esc(n)+'</span>').join('');setTimeout(poll,1500)}}
  catch(e){if(out)out.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}if(b)b.disabled=false};
-const umOff=async()=>{try{await api('/api/usemodes/off',{});toast('Mode turned off');getUM(true)}catch(e){toast(e.message)}};
+const umOff=async()=>{try{const r=await api('/api/usemodes/off',{});toast((r.notes||[]).length?'Mode off. '+r.notes.join(' '):'Mode off: your screens are back as they were');getUM(true);setTimeout(poll,1500)}catch(e){toast(e.message)}};
+const linksHelp=()=>alert('Open these links from the Shortcuts app ("Open URLs"), Raycast, a browser or Terminal (open "xreal-deck://off"):\n\nxreal-deck://mode/cinema — start a mode (second, ultrawide, cinema, flight, console, reading)\nxreal-deck://toggle/cinema — start it, or turn it off if it’s on\nxreal-deck://off — turn off and restore your screens\nxreal-deck://profile/Gaming — apply a saved profile\nxreal-deck://panel — open this window');
 $('#mactoff').onclick=umOff;
 const getBatt=async()=>{const el=$('#batt');if(!el)return;try{const b=await api('/api/battery');
  el.innerHTML=b.present?ic('battery')+'<b>'+b.percent+'%</b>':ic('plug');el.title=(b.present?b.percent+'% '+b.state+(b.remaining?', '+b.remaining+' left':''):'No battery (desktop Mac)')+'. Tip: lower the glasses’ brightness; they draw power from the Mac.';0}catch{el.textContent='Battery unknown'}};

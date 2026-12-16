@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -238,8 +239,9 @@ func restartInto(exe string, closeListener func()) {
 	}
 }
 
-// syncBundleVersion keeps the .app's Info.plist version in step with the
-// running binary after a self-update, then re-signs the bundle.
+// syncBundleVersion keeps the .app's Info.plist in step with the running
+// binary after a self-update (version, and the xreal-deck:// link type added
+// in 0.5.0), then re-signs the bundle and registers it again with macOS.
 func syncBundleVersion() {
 	exe, err := os.Executable()
 	if err != nil {
@@ -252,11 +254,24 @@ func syncBundleVersion() {
 	}
 	app := exe[:i+4]
 	plist := filepath.Join(app, "Contents", "Info.plist")
+	changed := false
 	out, err := exec.Command("plutil", "-extract", "CFBundleShortVersionString", "raw", plist).Output()
-	if err != nil || strings.TrimSpace(string(out)) == version {
+	if err == nil && strings.TrimSpace(string(out)) != version {
+		if exec.Command("plutil", "-replace", "CFBundleShortVersionString", "-string", version, plist).Run() == nil {
+			changed = true
+		}
+	}
+	if exec.Command("plutil", "-extract", "CFBundleURLTypes", "json", "-o", "-", plist).Run() != nil {
+		const types = `[{"CFBundleURLName":"com.jamalxcode.xreal-one-deck","CFBundleURLSchemes":["xreal-deck"]}]`
+		if err := exec.Command("plutil", "-insert", "CFBundleURLTypes", "-json", types, plist).Run(); err == nil {
+			changed = true
+		} else {
+			log.Printf("add link type to Info.plist: %v", err)
+		}
+	}
+	if !changed {
 		return
 	}
-	if exec.Command("plutil", "-replace", "CFBundleShortVersionString", "-string", version, plist).Run() == nil {
-		exec.Command("codesign", "--force", "--deep", "-s", "-", app).Run()
-	}
+	exec.Command("codesign", "--force", "--deep", "-s", "-", app).Run()
+	exec.Command("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister", "-f", app).Run()
 }

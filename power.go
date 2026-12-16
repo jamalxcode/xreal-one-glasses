@@ -28,6 +28,12 @@ static int setOrigin(CGDirectDisplayID d, int x, int y) {
 	CGConfigureDisplayOrigin(c, d, x, y);
 	return CGCompleteDisplayConfiguration(c, kCGConfigureForSession);
 }
+static int setOrigins(CGDirectDisplayID *ids, int *xs, int *ys, int n) {
+	CGDisplayConfigRef c;
+	if (CGBeginDisplayConfiguration(&c) != kCGErrorSuccess) return -2;
+	for (int i = 0; i < n; i++) CGConfigureDisplayOrigin(c, ids[i], xs[i], ys[i]);
+	return CGCompleteDisplayConfiguration(c, kCGConfigureForSession);
+}
 */
 import "C"
 
@@ -57,6 +63,25 @@ func boundsOf(id uint32) rect {
 func setDisplayOrigin(id uint32, x, y int) error {
 	if r := C.setOrigin(C.CGDirectDisplayID(id), C.int(x), C.int(y)); r != 0 {
 		return fmt.Errorf("macOS refused to move the display (code %d)", int(r))
+	}
+	return nil
+}
+
+// setOrigins moves several screens in one change, so macOS doesn't rearrange
+// them in between. The screen placed at 0,0 becomes the main screen.
+func setOrigins(ids []uint32, xs, ys []int) error {
+	n := len(ids)
+	if n == 0 {
+		return nil
+	}
+	ci := make([]C.CGDirectDisplayID, n)
+	cx := make([]C.int, n)
+	cy := make([]C.int, n)
+	for i := range ids {
+		ci[i], cx[i], cy[i] = C.CGDirectDisplayID(ids[i]), C.int(xs[i]), C.int(ys[i])
+	}
+	if r := C.setOrigins(&ci[0], &cx[0], &cy[0], C.int(n)); r != 0 {
+		return fmt.Errorf("macOS refused to arrange the screens (code %d)", int(r))
 	}
 	return nil
 }

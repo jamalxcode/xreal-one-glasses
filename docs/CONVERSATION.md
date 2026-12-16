@@ -136,3 +136,19 @@ a row of ticks. When the window is on the glasses, everything gets bigger.
 
 Empty space: tiles sit in an even grid and stretch to fill the window, pictures grow with their tile, and the last tile
 in a part-filled row stretches across the rest of it. All tabs fit at 940×632 without scrolling.
+
+## v0.5.0: review fixes
+
+**User:** critique the app so far, how can it be made better
+
+**Claude:** The biggest gap is that the app only changes the Mac side: brightness, dimming, Anchor/Follow and Ultrawide on the glasses stay a manual checklist until the HID protocol is mapped. Then reliability: unplug detection depended on the menu bar's run loop; turning a mode off didn't put the screens back; nothing stopped two screen changes running at once; menu clicks were matched by position. Then safety (the checksum only catches corruption, raw HID send is open to local programs, notifications go through osascript), usefulness (wear time is really connected time; shortcuts, links and auto-cinema; fold one-off tests into Diagnostics; show release notes), tests and distribution.
+
+**User:** Build v0.5.0
+
+**Claude:** Built the reliability fixes plus shortcuts and links:
+- Plug and unplug wake the app at once (screen-change and HID add/remove events), and without the menu bar the app now runs the main run loop so macOS keeps the screen list current.
+- Modes save your screen setup first; Turn off, ⌃⌥⌘0 or unplugging puts it back.
+- One lock for all screen changes; a second request gets "try again in a moment".
+- Menu items carry their command instead of a list position.
+- Global shortcuts ⌃⌥⌘1–4 and ⌃⌥⌘0, and `xreal-deck://` links. Self-updated copies get the link type added to their Info.plist.
+- Tests for link parsing, restore planning and the lock.

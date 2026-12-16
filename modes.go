@@ -22,13 +22,14 @@ type UseMode struct {
 	Mac       []string `json:"mac"`       // what the app changes on the Mac
 	Checklist []string `json:"checklist"` // what you do on the glasses
 	Guide     []string `json:"guide,omitempty"`
-	Kind      string   `json:"kind"` // "apply", "guide" or "reader"
-	Ongoing   bool     `json:"ongoing"`
+	Kind      string   `json:"kind"`          // "apply", "guide" or "reader"
+	Ongoing   bool     `json:"ongoing"`       // keeps the Mac awake while on
+	Key       string   `json:"key,omitempty"` // global shortcut, e.g. "⌃⌥⌘3"
 }
 
 var useModes = []UseMode{
 	{
-		ID: "second", Name: "Second monitor", Kind: "apply",
+		ID: "second", Name: "Second monitor", Kind: "apply", Key: "⌃⌥⌘1",
 		Blurb: "Use the glasses as an extra screen next to your Mac's.",
 		Mac: []string{
 			"Extended desktop (not mirrored)",
@@ -38,7 +39,7 @@ var useModes = []UseMode{
 		Checklist: []string{"Set the glasses to Anchor so the screen stays in place when you turn your head"},
 	},
 	{
-		ID: "ultrawide", Name: "Ultrawide desk", Kind: "apply",
+		ID: "ultrawide", Name: "Ultrawide desk", Kind: "apply", Key: "⌃⌥⌘2",
 		Blurb: "One very wide screen for timelines, spreadsheets and side-by-side windows.",
 		Mac: []string{
 			"Extended desktop (not mirrored)",
@@ -50,7 +51,7 @@ var useModes = []UseMode{
 		},
 	},
 	{
-		ID: "cinema", Name: "Cinema in bed", Kind: "apply", Ongoing: true,
+		ID: "cinema", Name: "Cinema in bed", Kind: "apply", Ongoing: true, Key: "⌃⌥⌘3",
 		Blurb: "A big, dark, steady screen for films while lying down.",
 		Mac: []string{
 			"Mirror the Mac screen, with the glasses as the main screen",
@@ -63,7 +64,7 @@ var useModes = []UseMode{
 		},
 	},
 	{
-		ID: "flight", Name: "In-flight cinema", Kind: "apply", Ongoing: true,
+		ID: "flight", Name: "In-flight cinema", Kind: "apply", Ongoing: true, Key: "⌃⌥⌘4",
 		Blurb: "Cinema mode for planes and trains, with a battery check and stretch reminders.",
 		Mac: []string{
 			"Everything in Cinema in bed",
@@ -168,22 +169,21 @@ func activeMode() string {
 	return cfg.ActiveMode
 }
 
-// modeOff turns off any running mode.
-func modeOff() {
-	stopOngoing()
-	setActiveMode("")
-}
-
-// resumeMode re-creates a running mode's side effects after a restart.
+// resumeMode re-creates a running mode's side effects after a restart. If the
+// glasses were unplugged while the app wasn't running, it restores the screens.
 func resumeMode() {
 	id := activeMode()
-	if m := modeByID(id); m != nil && m.Ongoing {
-		if glassesConnected() {
-			startOngoing(id)
-		} else {
-			setActiveMode("")
-		}
+	m := modeByID(id)
+	if m == nil && savedSetup() == nil {
+		return
 	}
+	if glassesConnected() {
+		if m != nil && m.Ongoing {
+			startOngoing(id)
+		}
+		return
+	}
+	onUnplug()
 }
 
 // setNativeMode selects w×h (non-HiDPI) at the first refresh rate offered.
@@ -269,7 +269,32 @@ func startMode(id, place string) (ModeResult, error) {
 		res.Open = id
 		return res, nil
 	}
+	if err := lockDisplays(false); err != nil {
+		return res, err
+	}
+	defer unlockDisplays()
+	if glassesDisplay() == nil {
+		return res, fmt.Errorf("glasses display not found: plug the glasses in first")
+	}
 	stopOngoing() // switching modes ends the previous one's side effects
+	fresh := snapshotIfNone()
+	res, err := runMode(m, place, res)
+	if err != nil {
+		if len(res.Done) > 0 {
+			setActiveMode(id) // something changed: Turn off restores it
+		} else if fresh {
+			setSavedSetup(nil)
+		}
+		return res, err
+	}
+	setActiveMode(id)
+	log.Printf("mode %s: %v %v", id, res.Done, res.Notes)
+	return res, nil
+}
+
+// runMode makes a mode's screen changes. The caller holds the lock.
+func runMode(m *UseMode, place string, res ModeResult) (ModeResult, error) {
+	id := m.ID
 
 	switch id {
 	case "second":
@@ -347,12 +372,6 @@ func startMode(id, place string) (ModeResult, error) {
 		}
 	}
 	saveIfChanged()
-	if m.Ongoing {
-		setActiveMode(id)
-	} else {
-		setActiveMode("")
-	}
-	log.Printf("mode %s: %v %v", id, res.Done, res.Notes)
 	return res, nil
 }
 

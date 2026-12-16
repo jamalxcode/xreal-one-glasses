@@ -42,6 +42,7 @@ type Config struct {
 	Imported    bool      `json:"imported,omitempty"`    // browser data already migrated
 	ActiveMode  string    `json:"activeMode,omitempty"`  // running use-case mode
 	SecondPlace string    `json:"secondPlace,omitempty"` // above, left or right
+	Saved       *Setup    `json:"savedSetup,omitempty"`  // screens before the running mode
 }
 
 var (
@@ -54,6 +55,9 @@ var (
 )
 
 func configPath() string {
+	if p := os.Getenv("XREAL_DECK_CONFIG"); p != "" { // for test copies
+		return p
+	}
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, "Library", "Application Support", "XREAL One Deck", "config.json")
 }
@@ -188,26 +192,7 @@ func setLayout(mirror bool) error {
 		}
 		return setMirror(builtin, g)
 	}
-	// Turning mirroring off for one screen of a mirror set ends it for the
-	// whole set, and macOS then refuses the same call for the other screen,
-	// so only ask once and judge the result by the layout afterwards.
-	var err error
-	for _, d := range listDisplays(displayVendor) {
-		if d.MirrorOf != 0 || d.Mirrored {
-			err = setMirror(d.ID, 0)
-			break
-		}
-	}
-	if err == nil {
-		return nil
-	}
-	time.Sleep(time.Second)
-	for _, d := range listDisplays(displayVendor) {
-		if d.MirrorOf != 0 || d.Mirrored {
-			return err
-		}
-	}
-	return nil
+	return unmirrorAll()
 }
 
 // applyProfile sets the Mac-side parts of a profile: layout, resolution, refresh.
@@ -290,7 +275,16 @@ func wearLoop() {
 
 	lastSave := now
 	for {
-		time.Sleep(2 * time.Second)
+		// Wake on a plug or unplug event, or every 2 seconds as a fallback.
+		select {
+		case <-devChanged:
+			time.Sleep(700 * time.Millisecond) // let a burst of events settle
+			select {
+			case <-devChanged:
+			default:
+			}
+		case <-time.After(2 * time.Second):
+		}
 		now := time.Now().UnixMilli()
 		c := glassesConnected()
 		cfgMu.Lock()
@@ -304,12 +298,7 @@ func wearLoop() {
 			closeSessionLocked(now)
 			saveConfigLocked()
 			lastSave = now
-			go func() {
-				if m := modeByID(activeMode()); m != nil && m.Ongoing {
-					modeOff()
-					notify(m.Name+" turned off", "The glasses were unplugged, so the Mac can sleep again.")
-				}
-			}()
+			go onUnplug()
 		case c:
 			cfg.LastSeen = now
 			if now-lastSave > 60*1000 {
@@ -337,7 +326,10 @@ func autoApply() {
 		return
 	}
 	time.Sleep(3 * time.Second) // let macOS finish setting up the display
-	if err := applyProfile(*p); err != nil {
+	lockDisplays(true)
+	err := applyProfile(*p)
+	unlockDisplays()
+	if err != nil {
 		log.Printf("auto-apply %q: %v", p.Name, err)
 		notify("Couldn’t apply “"+p.Name+"”", err.Error())
 		return

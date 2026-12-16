@@ -283,10 +283,15 @@ func main() {
 			fail(w, 400, fmt.Errorf("W, H and Hz are required"))
 			return
 		}
+		if err := lockDisplays(false); err != nil {
+			fail(w, 409, err)
+			return
+		}
 		idx, err := findMode(req.ID, Mode{}, req.W, req.H, req.PW, nil, req.Hz)
 		if err == nil {
 			err = setDisplayMode(req.ID, idx)
 		}
+		unlockDisplays()
 		if err != nil {
 			fail(w, 500, err)
 			return
@@ -301,7 +306,13 @@ func main() {
 			fail(w, 400, err)
 			return
 		}
-		if err := setLayout(req.Mirror); err != nil {
+		if err := lockDisplays(false); err != nil {
+			fail(w, 409, err)
+			return
+		}
+		err := setLayout(req.Mirror)
+		unlockDisplays()
+		if err != nil {
 			fail(w, 500, err)
 			return
 		}
@@ -351,7 +362,7 @@ func main() {
 			fail(w, 404, fmt.Errorf("no profile named %q", req.Name))
 			return
 		}
-		if err := applyProfile(*p); err != nil {
+		if err := applyProfileNow(*p); err != nil {
 			fail(w, 500, err)
 			return
 		}
@@ -362,7 +373,8 @@ func main() {
 		cfgMu.Lock()
 		place := cfg.SecondPlace
 		cfgMu.Unlock()
-		writeJSON(w, map[string]any{"modes": useModes, "active": activeMode(), "awake": awakeActive(), "secondPlace": place})
+		writeJSON(w, map[string]any{"modes": useModes, "active": activeMode(), "awake": awakeActive(),
+			"secondPlace": place, "saved": savedSetup() != nil, "offKey": "⌃⌥⌘0"})
 	})
 	mux.HandleFunc("POST /api/usemodes/start", func(w http.ResponseWriter, r *http.Request) {
 		var req struct{ ID, Place string }
@@ -378,8 +390,12 @@ func main() {
 		writeJSON(w, res)
 	})
 	mux.HandleFunc("POST /api/usemodes/off", func(w http.ResponseWriter, r *http.Request) {
-		modeOff()
-		ok(w)
+		notes, err := turnOff()
+		if err != nil {
+			fail(w, 409, err)
+			return
+		}
+		writeJSON(w, map[string]any{"ok": true, "notes": notes})
 	})
 	mux.HandleFunc("POST /api/show-panel", func(w http.ResponseWriter, r *http.Request) {
 		openPanel("")
@@ -508,8 +524,16 @@ func main() {
 	log.Printf("XREAL One Deck %s running at %s", version, baseURL)
 	menubarOn = !*noMenu
 	if !*noOpen {
-		openPanel("") // queued; the window appears once the app's run loop starts
+		// Wait briefly: if the app was started by a xreal-deck:// link, the
+		// link arrives first and the panel stays closed.
+		go func() {
+			time.Sleep(800 * time.Millisecond)
+			if !gotLink.Load() {
+				openPanel("")
+			}
+		}()
 	}
+	watchDevices()
 
 	serve := func() {
 		err := http.Serve(ln, sameOrigin(mux))
@@ -519,7 +543,8 @@ func main() {
 		log.Fatal(err)
 	}
 	if *noMenu {
-		serve()
+		go serve()
+		runMainLoop() // keeps the screen list current for plug detection
 		return
 	}
 	go serve()

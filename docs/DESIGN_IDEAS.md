@@ -23,7 +23,8 @@
 ### Mac integration
 - **Menu bar item** (via `systray`) with quick mode presets: "Movie 60 Hz mirrored", "Work 1080p 90 Hz extended", "Game 120 Hz".
 - **Auto-profile on connect:** when the glasses appear, apply the last used display mode automatically.
-- **Global hotkeys** for mirror/extend and refresh rate.
+- ~~**Global hotkeys**~~ done in 0.5.0 (⌃⌥⌘1–4 for modes, ⌃⌥⌘0 to restore), plus `xreal-deck://` links for Shortcuts and Raycast.
+- **Auto-Cinema** when a video app goes full screen on the glasses.
 - **Move a window to the glasses** with the Accessibility API, so tests open on the right screen in extended mode.
 - **Auto-dim the Mac's screen** while the glasses are worn to save battery.
 

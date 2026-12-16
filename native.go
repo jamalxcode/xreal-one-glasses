@@ -93,6 +93,7 @@ static void onReport(void *ctx, IOReturn r, void *sender, IOHIDReportType type, 
 	head++;
 	pthread_mutex_unlock(&mu);
 }
+extern void xdHIDChanged(void);
 static void onAdd(void *ctx, IOReturn r, void *sender, IOHIDDeviceRef d) {
 	pthread_mutex_lock(&mu);
 	int slot = -1;
@@ -104,11 +105,13 @@ static void onAdd(void *ctx, IOReturn r, void *sender, IOHIDDeviceRef d) {
 		IOHIDDeviceRegisterInputReportCallback(d, bufs[slot], sizeof bufs[slot], onReport, (void *)(intptr_t)slot);
 	}
 	pthread_mutex_unlock(&mu);
+	xdHIDChanged();
 }
 static void onRemove(void *ctx, IOReturn r, void *sender, IOHIDDeviceRef d) {
 	pthread_mutex_lock(&mu);
 	for (int i = 0; i < ndev; i++) if (devs[i] == d) { CFRelease(d); devs[i] = NULL; }
 	pthread_mutex_unlock(&mu);
+	xdHIDChanged();
 }
 static void *hidLoop(void *a) {
 	IOHIDManagerRef m = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);

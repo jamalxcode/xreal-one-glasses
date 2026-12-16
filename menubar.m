@@ -1,15 +1,26 @@
 // Menu bar status item. Manual retain/release (no ARC); every object made
 // here lives for the life of the app.
 #import <Cocoa/Cocoa.h>
+#import <Carbon/Carbon.h>
 #include "menubar.h"
 
 extern void goMenuAction(int action, int index);
+extern void goCommand(char *cmd, int toggle);
+extern void goOpenURL(char *url);
+extern void goHotkey(int id);
 
 @interface XDTarget : NSObject <NSApplicationDelegate>
 @end
 @implementation XDTarget
 - (void)act:(NSMenuItem *)it {
 	goMenuAction((int)(it.tag / 1000), (int)(it.tag % 1000));
+}
+- (void)cmd:(NSMenuItem *)it {
+	goCommand((char *)[(NSString *)it.representedObject UTF8String], 1);
+}
+// xreal-deck:// links (Shortcuts, Raycast, a browser, `open xreal-deck://…`).
+- (void)application:(NSApplication *)app openURLs:(NSArray<NSURL *> *)urls {
+	for (NSURL *u in urls) goOpenURL((char *)u.absoluteString.UTF8String);
 }
 // Opening the app again (Finder, Dock, Spotlight) shows the control panel.
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)vis {
@@ -89,31 +100,55 @@ void menubarSetStatus(const char *text) {
 	}
 }
 
-void menubarSetProfiles(const char *names, int autoIdx) {
+void menubarSetProfiles(const char *spec) {
 	@autoreleasepool {
-		NSString *joined = [NSString stringWithUTF8String:names];
+		NSString *joined = [NSString stringWithUTF8String:spec];
 		dispatch_async(dispatch_get_main_queue(), ^{
 			NSMenu *sub = profilesMI.submenu;
 			[sub removeAllItems];
-			NSArray *parts = joined.length ? [joined componentsSeparatedByString:@"\n"] : @[];
-			for (NSUInteger i = 0; i < parts.count && i < 999; i++) {
-				if ([parts[i] isEqualToString:@"-"]) {
+			NSArray *lines = joined.length ? [joined componentsSeparatedByString:@"\n"] : @[];
+			for (NSString *line in lines) {
+				if ([line isEqualToString:@"-"]) {
 					[sub addItem:[NSMenuItem separatorItem]];
 					continue;
 				}
-				NSMenuItem *m = mk(parts[i], XD_PROFILE, (int)i);
-				if ((int)i == autoIdx) m.toolTip = @"Applied automatically when the glasses connect";
+				NSArray *f = [line componentsSeparatedByString:@"\t"];
+				if (f.count < 2) continue;
+				NSMenuItem *m = [[NSMenuItem alloc] initWithTitle:f[1] action:@selector(cmd:) keyEquivalent:@""];
+				m.target = target;
+				m.representedObject = f[0];
+				if (f.count > 2 && [f[2] length]) {
+					m.keyEquivalent = f[2];
+					m.keyEquivalentModifierMask = NSEventModifierFlagControl | NSEventModifierFlagOption | NSEventModifierFlagCommand;
+				}
+				if (f.count > 3 && [f[3] length]) m.toolTip = f[3];
 				[sub addItem:m];
 				[m release];
 			}
-			if (parts.count == 0) {
-				NSMenuItem *none = [[NSMenuItem alloc] initWithTitle:@"No profiles yet" action:nil keyEquivalent:@""];
-				none.enabled = NO;
-				[sub addItem:none];
-				[none release];
-			}
 		});
 	}
+}
+
+static OSStatus onHotkey(EventHandlerCallRef next, EventRef ev, void *ud) {
+	EventHotKeyID hk;
+	if (GetEventParameter(ev, kEventParamDirectObject, typeEventHotKeyID, NULL, sizeof hk, NULL, &hk) == noErr)
+		goHotkey((int)hk.id);
+	return noErr;
+}
+
+void hotkeyRegister(int id, int keycode) {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		static BOOL installed = NO;
+		if (!installed) {
+			EventTypeSpec t = { kEventClassKeyboard, kEventHotKeyPressed };
+			InstallApplicationEventHandler(&onHotkey, 1, &t, NULL, NULL);
+			installed = YES;
+		}
+		EventHotKeyID hid = { 'XRDK', (UInt32)id };
+		EventHotKeyRef ref;
+		if (RegisterEventHotKey((UInt32)keycode, cmdKey | optionKey | controlKey, hid, GetApplicationEventTarget(), 0, &ref) != noErr)
+			NSLog(@"XREAL One Deck: shortcut %d is taken by another app", id);
+	});
 }
 
 void menubarSetUpdate(const char *label, int install) {

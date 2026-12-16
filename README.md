@@ -35,17 +35,45 @@ A **Modes** tab (and the menu bar's *Modes & profiles* list) has one-click setup
 | Console gaming | Nothing; a guide to connecting a Switch, PlayStation or Xbox (video adapters with power pass-through, usually 60 Hz) | Anchor, brightness and dimming for the room |
 | Low-vision reading | Opens a reading view: paste text or open .txt/.md, text up to 160 px, yellow/white on black or black on white, line spacing, a line guide, read aloud, and a button that opens Accessibility › Zoom in System Settings | Brightness up, dimming down |
 
+### Turning a mode off restores your screens
+
+Before a mode changes anything, the app saves your screen setup: mirrored or extended, each screen's resolution and refresh rate, and where the screens sit. **Turn off** (in the panel, the menu, or ⌃⌥⌘0) puts it back. Switching from one mode to another keeps the setup from before the first one. If you unplug the glasses while a mode is on, the mode ends, the Mac can sleep again, and the Mac's own screen goes back to its saved resolution. Applying a profile ends the mode and keeps the profile's settings.
+
+### Shortcuts and links
+
+Global shortcuts work from any app. Press a mode's shortcut again to turn it off:
+
+| Shortcut | Does |
+|---|---|
+| ⌃⌥⌘1 | Second monitor |
+| ⌃⌥⌘2 | Ultrawide desk |
+| ⌃⌥⌘3 | Cinema in bed |
+| ⌃⌥⌘4 | In-flight cinema |
+| ⌃⌥⌘0 | Turn off and restore screens |
+
+`xreal-deck://` links do the same from the Shortcuts app (*Open URLs*), Raycast, a browser or Terminal (`open "xreal-deck://toggle/cinema"`):
+
+| Link | Does |
+|---|---|
+| `xreal-deck://mode/cinema` | Start a mode: `second`, `ultrawide`, `cinema`, `flight`, `console`, `reading` |
+| `xreal-deck://toggle/cinema` | Start it, or turn it off if it's on |
+| `xreal-deck://off` | Turn off the running mode and restore your screens |
+| `xreal-deck://profile/Laptop%20work` | Apply a saved profile |
+| `xreal-deck://panel` | Open the control panel (`panel/modes`, `panel/reading` …) |
+
+All screen changes run one at a time: if one is still running, a second request is refused with a short message instead of interleaving.
+
 ## Menu bar
 
 The app lives in the menu bar (glasses icon) and has no Dock icon. The menu shows whether the glasses are connected and their current mode, and has:
 
 - **Open control panel** (opening the app again does the same)
-- **Modes & profiles**: the six modes (with a tick on the running one and a *Turn off* item), then your saved profiles
+- **Modes & profiles**: the six modes with their shortcuts (a tick on the running one; choosing it again turns it off), *Turn off … and restore screens*, then your saved profiles
 - **Check for updates** / **Install update**
 - **Launch at login** (adds a LaunchAgent; only when run from the .app)
 - **Quit**
 
-Profiles and wear sessions are saved in `~/Library/Application Support/XREAL One Deck/config.json`. Run with `-no-menubar` to skip the icon (e.g. from a terminal).
+Profiles and wear sessions are saved in `~/Library/Application Support/XREAL One Deck/config.json`. Run with `-no-menubar` to skip the icon (e.g. from a terminal); plug and unplug detection still works, but shortcuts and links need the menu bar. Set `XREAL_DECK_CONFIG` to use another settings file (for test copies).
 
 ## Updates
 
@@ -101,7 +129,7 @@ git tag v$(cat VERSION) && git push origin v$(cat VERSION)
 | POST | `/api/profiles/apply` | `{"Name":"Laptop work"}` |
 | GET | `/api/usemodes` | – |
 | POST | `/api/usemodes/start` | `{"ID":"second","Place":"above"}` |
-| POST | `/api/usemodes/off` | – |
+| POST | `/api/usemodes/off` | – (restores the saved screen setup; returns `notes` for anything it couldn't restore) |
 | GET | `/api/battery` | – |
 | POST | `/api/open-zoom-settings` | – |
 | GET | `/api/wear` | – |
@@ -121,8 +149,11 @@ native.go      cgo: CoreGraphics display control + IOKit HID manager
 menubar.go/.m  menu bar icon (Cocoa) and launch at login
 config.go      profiles, auto-apply on connect, wear tracking
 modes.go       use-case modes and battery status
+setup.go       screen snapshot and restore, one-at-a-time screen-change lock
+commands.go    commands shared by the menu, global shortcuts and xreal-deck:// links
+events.go/.c   plug and unplug events (screen changes, HID add/remove)
 power.go       cgo: keep-awake assertion and display placement
-util_test.go   unit tests
+*_test.go      unit tests
 updater.go     GitHub-release self-updater
 VERSION        current version
 web/index.html the control panel (embedded into the binary)
