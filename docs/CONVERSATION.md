@@ -82,3 +82,10 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > the glasses window is unescarily large, make it more compact but preserving all functionality
 
 **What was done (v0.4.3):** the window opens at 940×660 instead of 1180×820 (it can shrink to 480×360 and remembers its size). The big title area and glasses drawing became one slim bar that stays at the top: a small glasses icon whose dot turns green when they're connected, the title, the virtual-screen size label, and an *About* button holding the intro text. Text, buttons, cards and spacing are tighter, so the Modes tab fits three cards across. All tabs, tools and views are unchanged.
+
+## Request 11
+
+> too many whte areas , and i dont want it scrollable
+> putting tabs on the top if needed
+
+**What was done (v0.4.4):** the panel never scrolls. Under the main tabs each tab now has a row of tool tabs. If all of a tab's tools fit in the window they are shown together in a tight grid (cards only as tall as their content); otherwise neighbouring tools that fit together share a view, and the tool tabs show which ones are on screen. A tool taller than the window flows into two or three columns across its width. The reading view's text area shrinks to fit and scrolls inside itself, like any reading pane. The layout re-fits when the window is resized. The page is served with `Cache-Control: no-cache` so the window never shows a stale copy after an update.
