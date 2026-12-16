@@ -18,6 +18,8 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"time"
 )
 
 //go:embed web
@@ -122,6 +124,11 @@ func parseHex(s string) ([]byte, error) {
 // sameOrigin blocks other websites from driving the local API.
 func sameOrigin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Only answer to our own host name (blocks DNS-rebinding pages).
+		if h := r.Host; !strings.HasPrefix(h, "127.0.0.1:") && !strings.HasPrefix(h, "localhost:") {
+			fail(w, http.StatusForbidden, fmt.Errorf("unexpected host"))
+			return
+		}
 		if r.Method != http.MethodGet {
 			o := r.Header.Get("Origin")
 			if o != "" && o != "http://"+r.Host {
@@ -279,9 +286,50 @@ func main() {
 		log.Fatalf("can't listen on %s: %v (is the app already running?)", addr, err)
 	}
 	url := "http://" + addr
-	log.Printf("XREAL One Deck running at %s", url)
+	log.Printf("XREAL One Deck %s running at %s", version, url)
 	if !*noOpen {
 		exec.Command("open", url).Start()
 	}
-	log.Fatal(http.Serve(ln, sameOrigin(mux)))
+
+	// Check for updates at start and every 6 hours.
+	go func() {
+		for {
+			if info := checkUpdate(); info.Available {
+				log.Printf("update available: %s -> %s", info.Current, info.Latest)
+			}
+			time.Sleep(6 * time.Hour)
+		}
+	}()
+
+	var restarting atomic.Bool
+	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
+		updMu.Lock()
+		info := lastCheck
+		updMu.Unlock()
+		if info == nil || r.URL.Query().Get("refresh") == "1" {
+			info = checkUpdate()
+		}
+		writeJSON(w, info)
+	})
+	mux.HandleFunc("POST /api/update", func(w http.ResponseWriter, r *http.Request) {
+		if !restarting.CompareAndSwap(false, true) {
+			fail(w, 409, fmt.Errorf("an update is already being installed"))
+			return
+		}
+		exe, v, err := applyUpdate()
+		if err != nil {
+			restarting.Store(false)
+			fail(w, 500, err)
+			return
+		}
+		log.Printf("updated to %s, restarting", v)
+		writeJSON(w, map[string]string{"ok": "true", "version": v})
+		go restartInto(exe, func() { ln.Close() })
+	})
+
+	err = http.Serve(ln, sameOrigin(mux))
+	if restarting.Load() {
+		select {} // restartInto replaces the process
+	}
+	log.Fatal(err)
 }

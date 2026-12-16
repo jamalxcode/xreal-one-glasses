@@ -52,7 +52,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
  <div class="hero">
   <div>
    <h1>XREAL One control deck</h1>
-   <p>Twenty tools to connect, tune, test and look after your glasses. Plug them into this computer by USB‑C, then mirror your Mac onto them or drag this window across in extended mode.</p>
+   <p>Twenty-one tools to connect, tune, test and look after your glasses. Plug them into this computer by USB‑C, then mirror your Mac onto them or drag this window across in extended mode.</p>
    <p class="mute" style="color:#9aa3ad">Runs locally on your Mac: it reads the glasses over USB and switches their resolution, refresh rate and mirroring through macOS. On-glasses settings such as brightness and dimming stay on the glasses' buttons; this deck helps you test, save and track them.</p>
   </div>
   <svg id="stage" viewBox="0 0 640 320" aria-label="Glasses projecting a virtual screen">
@@ -72,6 +72,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
   <button role="tab" data-t="display">Display tests</button>
   <button role="tab" data-t="comfort">Comfort</button>
   <button role="tab" data-t="setup">Setup &amp; profiles</button>
+  <button id="updBadge" hidden style="color:#fff"><span class="n">New</span>Update ready</button>
  </nav>
 </div></header>
 
@@ -171,6 +172,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
    <div class="row"><button class="b" data-a="-1">Left</button><button class="b" data-a="1">Right</button><button class="b" data-a="0">Both</button><button class="b" id="sweep">Sweep</button></div></div>
   <div class="card"><h3><span class="n">19</span>System check</h3>
    <table id="compat"></table></div>
+  <div class="card" id="updCard"><h3><span class="n">21</span>Software update</h3>
+   <p>Checks the project's GitHub releases every 6 hours. Updates are checksum-verified, installed in place and the app restarts itself; the previous version is kept as a backup.</p>
+   <div class="big" id="updVer" style="font-size:32px">—</div>
+   <p id="updMsg" class="mute">Checking…</p>
+   <div class="row"><button class="b" id="updCheck">Check now</button><button class="b p" id="updGo" hidden>Update now</button></div>
+   <pre id="updNotes" hidden></pre></div>
   <div class="card wide"><h3><span class="n">20</span>My button map &amp; notes</h3>
    <p>Write down what each button does on your firmware version, so you don't have to dig through the menu. Saved as you type.</p>
    <textarea id="notes" rows="7" style="width:100%;font:inherit;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px"></textarea></div>
@@ -300,8 +307,24 @@ $$('[data-a]').forEach(b=>b.onclick=()=>beep(+b.dataset.a));
 $('#sweep').onclick=()=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(80,ac.currentTime);o.frequency.exponentialRampToValueAtTime(12000,ac.currentTime+5);g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+5)}catch{}};
 
 // 19 system check
-function compat(){if(!st)return;const chk=[['XREAL on USB',st.usb.length>0],['Glasses display',!!st.glasses],['HID access',st.hidOpen===0&&st.hid.length>0],['Refresh now',st.glasses?Math.round(st.glasses.current.hz)+' Hz':'—'],['macOS',st.macos],['App',st.go+' · '+st.arch]];
+function compat(){if(!st)return;const chk=[['XREAL on USB',st.usb.length>0],['Glasses display',!!st.glasses],['HID access',st.hidOpen===0&&st.hid.length>0],['Refresh now',st.glasses?Math.round(st.glasses.current.hz)+' Hz':'—'],['macOS',st.macos],['App',(upd?'v'+upd.current+' · ':'')+st.go+' · '+st.arch]];
 $('#compat').innerHTML=chk.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="'+(v===false?'bad':'ok')+'">'+(v===true?'Yes':v===false?'No':esc(v))+'</td></tr>').join('')}
+
+// 21 updates
+let upd=null;
+const renderUpd=()=>{if(!upd)return;$('#updVer').textContent='v'+upd.current;
+ const when=upd.checked?new Date(upd.checked).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'';
+ $('#updMsg').innerHTML=upd.error?'<span class="bad">Couldn’t check:</span> '+esc(upd.error):upd.available?'<span class="ok">Version '+esc(upd.latest)+' is available</span>'+(upd.size?' · '+(upd.size/1048576).toFixed(1)+' MB':''):'You’re up to date'+(upd.latest?' (latest v'+esc(upd.latest)+')':'')+'. Checked '+esc(when)+'.';
+ $('#updGo').hidden=!upd.available;$('#updBadge').hidden=!upd.available;
+ $('#updNotes').hidden=!(upd.available&&upd.notes);$('#updNotes').textContent=upd.notes||''};
+const getUpd=async(refresh)=>{try{upd=await api('/api/update'+(refresh?'?refresh=1':''));renderUpd()}catch(e){$('#updMsg').textContent='Couldn’t check: '+e.message}};
+getUpd();setInterval(getUpd,30*60*1000);
+$('#updCheck').onclick=()=>{$('#updMsg').textContent='Checking…';getUpd(true)};
+$('#updBadge').onclick=()=>{show('setup');store.set('tab','setup');$('#updCard').scrollIntoView({block:'center'})};
+$('#updGo').onclick=async()=>{const b=$('#updGo');b.disabled=true;b.textContent='Downloading…';
+ try{const r=await api('/api/update',{});$('#updMsg').textContent='Installed v'+r.version+'. Restarting…';
+  const wait=async()=>{try{const j=await api('/api/update');if(j.current===r.version){location.reload();return}}catch{}setTimeout(wait,800)};setTimeout(wait,1200)}
+ catch(e){b.disabled=false;b.textContent='Update now';$('#updMsg').innerHTML='<span class="bad">Update failed:</span> '+esc(e.message)}};
 
 // 20 notes
 $('#notes').value=store.get('notes','Firmware version:\nTop button / rocker:\nLong press:\nDouble press:\nDimming levels:\n');

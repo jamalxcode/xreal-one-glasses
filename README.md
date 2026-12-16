@@ -20,9 +20,21 @@ To get a double-clickable app:
 ./build-app.sh
 ```
 
-This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or with `pkill xreal-deck`).
+This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or with `pkill xreal-deck`). Or download `XREAL-One-Deck-macOS.zip` from the [latest release](https://github.com/jamalxcode/xreal-one-glasses/releases/latest).
 
-## The 20 features
+## Updates
+
+The app checks this repo's GitHub releases at start and every 6 hours. When a newer version exists, an **Update ready** button appears in the header and the **Software update** card (Setup tab) offers **Update now**. It downloads the universal binary, verifies its SHA-256 against the release's checksum file, replaces itself (keeping the old binary as `xreal-deck.old`), re-signs the app and restarts on the same port; the page reloads by itself.
+
+To ship an update: bump `VERSION`, commit, then tag and push:
+
+```bash
+git tag v$(cat VERSION) && git push origin v$(cat VERSION)
+```
+
+`.github/workflows/release.yml` builds the arm64 + Intel binary, the zipped app and the checksum, and publishes the release.
+
+## Features
 
 | # | Feature | What it does | How |
 |---|---|---|---|
@@ -46,6 +58,7 @@ This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or 
 | 18 | Speaker test | Left / right / both tones and a 80 Hz–12 kHz sweep | Web Audio |
 | 19 | System check | USB, display, HID access, refresh rate, macOS and build info | `/api/status` |
 | 20 | Button map & notes | Your own notes on what each button does on your firmware | localStorage |
+| 21 | Software update | Checks GitHub releases, verified one-click update and restart | `/api/update` |
 
 ## What it can and can't control
 
@@ -63,12 +76,16 @@ This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or 
 | GET | `/api/hid/reports` | `?since=<seq>` |
 | POST | `/api/hid/send` | `{"Iface":1,"ID":0,"Hex":"aa 01","Feature":false}` |
 | GET | `/api/hid/feature` | `?iface=1&id=0` |
+| GET | `/api/update` | `?refresh=1` to re-check |
+| POST | `/api/update` | – (installs and restarts) |
 
 ## Layout
 
 ```
 main.go        HTTP server, USB detection, API routes
 native.go      cgo: CoreGraphics display control + IOKit HID manager
+updater.go     GitHub-release self-updater
+VERSION        current version
 web/index.html the control panel (embedded into the binary)
 build-app.sh   builds XREAL One Deck.app
 docs/          conversation log and design ideas

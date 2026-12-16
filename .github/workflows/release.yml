@@ -1,0 +1,35 @@
+name: Release
+# Push a tag like v0.3.0 to build the universal macOS binary and app,
+# publish a GitHub release, and let installed copies update themselves.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Build universal binary
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          LD="-s -w -X main.version=$V"
+          CGO_ENABLED=1 GOARCH=arm64 go build -trimpath -ldflags "$LD" -o arm64 .
+          CGO_ENABLED=1 GOARCH=amd64 CC="clang -arch x86_64" go build -trimpath -ldflags "$LD" -o amd64 .
+          lipo -create -output xreal-deck-darwin-universal arm64 amd64
+          codesign --force -s - xreal-deck-darwin-universal
+          shasum -a 256 xreal-deck-darwin-universal | awk '{print $1}' > xreal-deck-darwin-universal.sha256
+      - name: Package app
+        run: |
+          SKIP_BUILD=1 BIN=xreal-deck-darwin-universal ./build-app.sh
+          ditto -c -k --keepParent "XREAL One Deck.app" XREAL-One-Deck-macOS.zip
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --title "XREAL One Deck $GITHUB_REF_NAME" --generate-notes \
+            xreal-deck-darwin-universal xreal-deck-darwin-universal.sha256 XREAL-One-Deck-macOS.zip

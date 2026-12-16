@@ -30,3 +30,9 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > save code and readme and convo and design ideas on https://github.com/jamalxcode/xreal-one-glasses
 
 **What was done:** added README, this log, `docs/DESIGN_IDEAS.md`, `build-app.sh` (makes `XREAL One Deck.app`), and pushed to `main`.
+
+## 4. Request
+
+> build the app and open it, also include an update item that alows the software to be updated when there are new updates
+
+**What was done:** added `updater.go` and feature 21, **Software update**. The app checks GitHub releases on start and every 6 hours, shows an *Update ready* button, and installs with one click: it downloads the universal binary, checks it against the published SHA-256, swaps it in place, keeps a backup, re-signs and restarts on the same port while the page reloads itself. Added a release workflow that builds and publishes on every `v*` tag, a `VERSION` file, and a host-name check on the local API. Published v0.2.0, then built the app and opened it.
