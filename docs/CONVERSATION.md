@@ -105,3 +105,13 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > too much empty space
 
 **What was done (v0.4.7):** the Modes tab is now six picture tiles that fit on one screen. Each tile has a small drawing of the setup, then its workflow as icon steps: a laptop row for what the Mac does (Extend, 1080p · 120 Hz, Place…), a glasses row for what you do on the glasses (Anchor, Dim max… click a step to tick it), then Start. The full sentences are kept as tooltips on each step. The tool cards in the other tabs got icons in place of numbers, and their descriptions moved into an ⓘ tooltip. Cards now stack in columns like a pinboard, so short cards fill the gaps, and tools are packed into views by fit rather than by order. Result: Modes, Connect, Display tests and Comfort each fit on one screen; Setup & profiles uses two views (profiles on their own). Nothing scrolls.
+
+## Request 14: live test, and pictures instead of text
+
+> Run the live test
+> reduce the text dramatically and have images representing the funtions instead , second montir (draw 2 mointors) , ultrawide desk have a very large screen showing what you can expect
+> this is still scrollable, again reduce text , inflight cinema , comsoloe gaming etc it needs to be reprresented pictorialy and turned on
+
+**Live test on the glasses (v0.4.8):** Ultrawide desk correctly reports that no 32:9 resolution is offered and leaves the resolution alone. Second monitor works from mirrored with either screen as the source. Cinema had a real problem: it mirrored with the Mac as the source, so the glasses ran at the Mac's 1728×1117 and films were scaled. Mirroring now makes the glasses the source at their native 1920×1080 at 120 Hz, with the Mac copying them; checked on the glasses. Keep-awake turns on and off correctly. Launch at login and the 45-minute break reminder now have automated tests (the LaunchAgent file is valid and escapes the app path; the reminder fires, stops with the mode, and releases keep-awake).
+
+**Modes as pictures (v0.4.8):** each mode tile is now its name, a large drawing and one row of icon steps with Start: two screens for Second monitor (redrawn when you pick above, left or right), a very wide screen showing a timeline, spreadsheet and chart side by side for Ultrawide desk, a film screen over a bed, a screen in an aircraft window with a battery, a game with a controller, and large yellow text with a line guide. Step names and full explanations are tooltips. All six fit on one screen; nothing scrolls.

@@ -53,8 +53,8 @@ var useModes = []UseMode{
 		ID: "cinema", Name: "Cinema in bed", Kind: "apply", Ongoing: true,
 		Blurb: "A big, dark, steady screen for films while lying down.",
 		Mac: []string{
-			"Mirror the Mac screen on the glasses",
-			"120 Hz, an even multiple of 24 fps film, so motion doesn't judder",
+			"Mirror the Mac screen, with the glasses as the main screen",
+			"1920×1080 at 120 Hz: full resolution, and an even multiple of 24 fps film so motion doesn't judder",
 			"Keeps the Mac awake until you turn the mode off or unplug the glasses",
 		},
 		Checklist: []string{
@@ -125,6 +125,9 @@ func stopOngoing() {
 	}
 }
 
+// breakEvery is how often In-flight cinema reminds you to take a break.
+var breakEvery = 45 * time.Minute
+
 func startOngoing(id string) error {
 	modeMu.Lock()
 	defer modeMu.Unlock()
@@ -135,14 +138,14 @@ func startOngoing(id string) error {
 		ch := make(chan struct{})
 		breakCancel = ch
 		go func() {
-			t := time.NewTicker(45 * time.Minute)
+			t := time.NewTicker(breakEvery)
 			defer t.Stop()
 			for {
 				select {
 				case <-ch:
 					return
 				case <-t.C:
-					notify("Time for a break", "Stand up, stretch and look at something far away for 20 seconds.")
+					notifyFn("Time for a break", "Stand up, stretch and look at something far away for 20 seconds.")
 				}
 			}
 		}()
@@ -199,7 +202,8 @@ func ensureLayout(mirror bool) (*Display, error) {
 	if g == nil {
 		return nil, fmt.Errorf("glasses display not found: plug the glasses in first")
 	}
-	if g.Mirrored == mirror {
+	// Mirrored the right way round means the glasses are the source.
+	if g.Mirrored == mirror && (!mirror || g.MirrorOf == 0) {
 		return g, nil
 	}
 	if err := setLayout(mirror); err != nil {
@@ -325,19 +329,13 @@ func startMode(id, place string) (ModeResult, error) {
 		if err != nil {
 			return res, err
 		}
-		res.Done = append(res.Done, "Mirroring the Mac screen")
-		if math.Round(g.Current.Hz) != 120 {
-			if idx, err := findMode(g.ID, g.Current, 0, 0, 0, nil, 120); err == nil {
-				if err := setDisplayMode(g.ID, idx); err == nil {
-					res.Done = append(res.Done, "120 Hz")
-				} else {
-					res.Notes = append(res.Notes, "Couldn't switch to 120 Hz: "+err.Error())
-				}
-			} else {
-				res.Notes = append(res.Notes, "120 Hz isn't offered at this resolution; kept "+strconv.Itoa(int(math.Round(g.Current.Hz)))+" Hz")
-			}
+		res.Done = append(res.Done, "Mirroring, with the glasses as the main screen")
+		if g.Current.W == 1920 && g.Current.H == 1080 && g.Current.PW == 1920 && math.Round(g.Current.Hz) == 120 {
+			res.Done = append(res.Done, "1920×1080 at 120 Hz")
+		} else if hz, err := setNativeMode(g, 1920, 1080, []float64{120, 90, 60}); err == nil {
+			res.Done = append(res.Done, "1920×1080 at "+strconv.Itoa(int(hz))+" Hz")
 		} else {
-			res.Done = append(res.Done, "120 Hz")
+			res.Notes = append(res.Notes, "Couldn't set 1920×1080: "+err.Error()+"; kept "+strconv.Itoa(int(math.Round(g.Current.Hz)))+" Hz")
 		}
 		if err := startOngoing(id); err != nil {
 			res.Notes = append(res.Notes, err.Error())

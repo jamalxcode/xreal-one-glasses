@@ -190,6 +190,9 @@ func handleMenu(action, index int) {
 }
 
 // notify shows a macOS notification.
+// notifyFn is how the app shows notifications; tests replace it.
+var notifyFn = notify
+
 func notify(title, body string) {
 	q := func(s string) string { return strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) }
 	exec.Command("osascript", "-e", fmt.Sprintf(`display notification "%s" with title "XREAL One Deck" subtitle "%s"`, q(body), q(title))).Run()
@@ -224,8 +227,16 @@ func toggleLaunchAtLogin() error {
 	if app == "" {
 		return fmt.Errorf("only available when running from XREAL One Deck.app")
 	}
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(p, []byte(launchAgentPlist(app)), 0o644)
+}
+
+// launchAgentPlist is the LaunchAgent that opens the app at login, without the panel.
+func launchAgentPlist(app string) string {
 	esc := strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace
-	plist := `<?xml version="1.0" encoding="UTF-8"?>
+	return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>` + agentLabel + `</string>
@@ -236,10 +247,6 @@ func toggleLaunchAtLogin() error {
   <key>RunAtLoad</key><true/>
 </dict></plist>
 `
-	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-		return err
-	}
-	return os.WriteFile(p, []byte(plist), 0o644)
 }
 
 // menuLoop keeps the status line and update item current.

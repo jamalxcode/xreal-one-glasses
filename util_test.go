@@ -1,6 +1,14 @@
 package main
 
-import "testing"
+import (
+	"encoding/xml"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestNewer(t *testing.T) {
 	cases := []struct {
@@ -72,5 +80,66 @@ func TestModesDefined(t *testing.T) {
 		if modeByID(id) == nil {
 			t.Errorf("mode %q missing", id)
 		}
+	}
+}
+
+func TestLaunchAgentPlist(t *testing.T) {
+	app := "/Users/x/Apps & Tools/XREAL One Deck.app"
+	s := launchAgentPlist(app)
+	var v struct {
+		Dict struct {
+			Keys    []string `xml:"key"`
+			Strings []string `xml:"string"`
+			Array   struct {
+				Strings []string `xml:"string"`
+			} `xml:"array"`
+		} `xml:"dict"`
+	}
+	if err := xml.Unmarshal([]byte(s), &v); err != nil {
+		t.Fatalf("plist isn't valid XML: %v", err)
+	}
+	want := []string{"/usr/bin/open", "-a", app, "--args", "-no-open"}
+	if strings.Join(v.Dict.Array.Strings, "|") != strings.Join(want, "|") {
+		t.Fatalf("ProgramArguments = %q, want %q", v.Dict.Array.Strings, want)
+	}
+	if len(v.Dict.Strings) == 0 || v.Dict.Strings[0] != agentLabel {
+		t.Fatalf("Label = %q", v.Dict.Strings)
+	}
+	if path, err := exec.LookPath("plutil"); err == nil {
+		f := filepath.Join(t.TempDir(), "a.plist")
+		os.WriteFile(f, []byte(s), 0o644)
+		if out, err := exec.Command(path, "-lint", f).CombinedOutput(); err != nil {
+			t.Fatalf("plutil -lint: %v %s", err, out)
+		}
+	}
+}
+
+func TestBreakReminder(t *testing.T) {
+	old, oldN := breakEvery, notifyFn
+	defer func() { breakEvery, notifyFn = old, oldN }()
+	breakEvery = 30 * time.Millisecond
+	got := make(chan string, 4)
+	notifyFn = func(title, body string) { got <- title }
+	if err := startOngoing("flight"); err != nil {
+		t.Fatalf("startOngoing: %v", err)
+	}
+	select {
+	case title := <-got:
+		if title != "Time for a break" {
+			t.Fatalf("title %q", title)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("no break reminder")
+	}
+	stopOngoing()
+	if awakeActive() {
+		t.Fatal("Mac still kept awake after stopOngoing")
+	}
+	for len(got) > 0 {
+		<-got
+	}
+	time.Sleep(100 * time.Millisecond)
+	if len(got) != 0 {
+		t.Fatal("reminder kept firing after the mode was turned off")
 	}
 }

@@ -176,7 +176,17 @@ func setLayout(mirror bool) error {
 		if builtin == 0 {
 			return fmt.Errorf("no built-in screen to mirror")
 		}
-		return setMirror(g, builtin)
+		// The glasses are the source and the Mac screen copies them, so the
+		// glasses keep their own 1920×1080 instead of the Mac's resolution.
+		for _, d := range disp {
+			if d.ID == g && d.MirrorOf != 0 { // glasses copying the Mac: undo first
+				if err := setMirror(g, 0); err != nil {
+					return err
+				}
+				time.Sleep(time.Second)
+			}
+		}
+		return setMirror(builtin, g)
 	}
 	// Turning mirroring off for one screen of a mirror set ends it for the
 	// whole set, and macOS then refuses the same call for the other screen,

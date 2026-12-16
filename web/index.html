@@ -74,7 +74,8 @@ h3 .i{color:var(--mute);font-weight:400;cursor:help;margin-inline-start:6px;font
 .desc{display:none}
 .tile{display:flex;flex-direction:column;gap:6px}
 .tile h3{display:flex;align-items:center;gap:10px;margin:0}
-.tile .scene{width:64px;height:40px;flex:none;border-radius:8px;background:#0d0f12}
+.tile .scene{width:100%;height:auto;max-height:118px;aspect-ratio:240/92;flex:none;border-radius:8px;background:#0d0f12;padding:4px;box-sizing:border-box}
+.tile h3{font-size:15px}
 .tile .blurb{display:block;margin-top:2px;color:var(--mute);font-size:12px;font-weight:400;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #modes.fitall .grid.all{align-content:stretch}
 section.tab:not(#modes) .grid.all{display:block;columns:3 250px;column-gap:10px;column-fill:balance}
@@ -82,14 +83,20 @@ section.tab:not(#modes) .grid.all>.card{break-inside:avoid;margin:0 0 10px;displ
 section.tab:not(#modes) .grid.all>.card.subbed{display:none}
 section.tab:not(#modes) .grid.all>.card.cur{column-span:all}
 #modes .tile{padding:10px 12px}
-.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.flow .grp{display:inline-flex;gap:3px;align-items:center;padding:2px;border-radius:9px;background:var(--bg)}
+.chip.ico{padding:5px;width:28px;height:28px;justify-content:center;background:var(--panel)}
+.chip.ico svg.ic{width:15px;height:15px}
+.tile.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .flow .who{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--mute);flex:none}
 .chip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;line-height:1;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:default;white-space:nowrap}
 .chip svg.ic{width:13px;height:13px}
 button.chip{cursor:pointer}button.chip.done{background:#1a9b4b22;border-color:#1a9b4b;color:#1a9b4b}
 button.chip.done svg.ic{display:none}button.chip.done::before{content:'✓'}
 .flow select{min-height:26px;font-size:12.5px;padding:2px 6px}
-.go{display:flex;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.go{display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto}
+.tile .go .b{min-height:28px;padding:3px 12px;font-size:13px}
+.tile .res:empty{display:none}
 .go .res{margin:0;font-size:12px}
 .mlist{margin:6px 0 10px;padding-inline-start:20px}.mlist li{margin:2px 0}
 .chk label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.chk input{min-height:auto;margin-top:5px}
@@ -483,36 +490,54 @@ let um=null,battT=0;
 const placeLbl={above:'Above the Mac screen',left:'Left of the Mac screen',right:'Right of the Mac screen'};
 // Short, icon-led steps for each mode; the full sentences from the app are the tooltips.
 const modeFlow={
- second:{mac:[['extend','Extend'],['pulse','1080p · 120 Hz'],['up','Place']],gl:[['anchor','Anchor']]},
+ second:{mac:[['extend','Extend'],['pulse','1080p · 120 Hz']],gl:[['anchor','Anchor']]},
  ultrawide:{mac:[['extend','Extend'],['wide','32:9 if offered']],gl:[['wide','Ultrawide on'],['repeat','Start again']]},
  cinema:{mac:[['mirror','Mirror'],['pulse','120 Hz'],['cup','Stay awake']],gl:[['dim','Dim max'],['anchor','Anchor']]},
  flight:{mac:[['bed','Cinema'],['timer','Break / 45 min']],gl:[['dim','Dim max'],['anchor','Anchor'],['sun','Brightness down']]},
  console:{mac:[['plug','Switch: dock'],['plug','PS / Xbox: HDMI→USB‑C'],['pulse','60 Hz'],['info','Check adapter']],gl:[['anchor','Anchor'],['sun','Comfort']]},
  reading:{mac:[['text','Reading view'],['sliders','Size · contrast · voice']],gl:[['sun','Bright up, dim down']]}};
-const scene=b=>'<svg class="scene" viewBox="0 0 64 40" aria-hidden="true">'+b+'</svg>';
-const LAP='<rect x="22" y="27" width="20" height="9" rx="1" fill="#2a2f37"/><rect x="18" y="36" width="28" height="2" rx="1" fill="#2a2f37"/>';
+const scene=(b,label)=>'<svg class="scene" viewBox="0 0 240 92" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+label+'">'+b+'</svg>';
+const SR='#ff3b2f',SG='#2a2f37',SM='#9aa3ad',SD='#171a1f';
+const laptop=(x,y,w)=>{const h=w*.6;return '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+SD+'" stroke="'+SM+'" stroke-width="2"/><rect x="'+(x+5)+'" y="'+(y+5)+'" width="'+(w*.45)+'" height="4" rx="2" fill="'+SG+'"/><rect x="'+(x+5)+'" y="'+(y+12)+'" width="'+(w-10)+'" height="'+(h-17)+'" rx="2" fill="'+SG+'"/><rect x="'+(x-8)+'" y="'+(y+h)+'" width="'+(w+16)+'" height="5" rx="2.5" fill="'+SM+'"/>'};
+const glassesTag=(x,y)=>'<g transform="translate('+x+' '+y+')" fill="none" stroke="'+SR+'" stroke-width="2"><rect x="0" y="0" width="9" height="6" rx="3"/><rect x="12" y="0" width="9" height="6" rx="3"/><path d="M9 3h3"/></g>';
+const winScr=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+SD+'" stroke="'+SR+'" stroke-width="2.5"/><rect x="'+(x+6)+'" y="'+(y+6)+'" width="'+(w*.5)+'" height="5" rx="2" fill="'+SG+'"/><rect x="'+(x+6)+'" y="'+(y+15)+'" width="'+(w*.42)+'" height="'+(h-21)+'" rx="2" fill="'+SG+'"/><rect x="'+(x+w*.5+4)+'" y="'+(y+15)+'" width="'+(w*.5-10)+'" height="'+(h-21)+'" rx="2" fill="'+SG+'"/>';
+const sceneSecond=pl=>{let s;
+ if(pl==='left')s=winScr(22,22,92,52)+glassesTag(58,12)+laptop(140,30,66)+'<path d="M118 48h16" stroke="'+SM+'" stroke-width="2" stroke-dasharray="3 3"/>';
+ else if(pl==='right')s=laptop(34,30,66)+winScr(126,22,92,52)+glassesTag(162,12)+'<path d="M108 48h14" stroke="'+SM+'" stroke-width="2" stroke-dasharray="3 3"/>';
+ else s=winScr(82,8,76,40)+glassesTag(109,0)+laptop(96,56,48);
+ return scene(s,'Two screens: the glasses screen '+(pl||'above')+' the Mac')};
 const scenes={
- second:scene(LAP+'<rect x="16" y="4" width="32" height="18" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M32 22v3" stroke="#9aa3ad" stroke-dasharray="2 2"/>'),
- ultrawide:scene(LAP+'<rect x="3" y="6" width="58" height="16" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M22 10v8M42 10v8" stroke="#2a2f37"/>'),
- cinema:scene('<rect x="12" y="3" width="40" height="22" rx="2" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/><path d="M29 9v10l8-5z" fill="#ff3b2f"/><path d="M6 36V29M6 32h52v4M58 36v-4M12 32v-3h12v3" stroke="#9aa3ad" stroke-width="2" fill="none"/>'),
- flight:scene('<rect x="16" y="3" width="32" height="34" rx="14" fill="none" stroke="#9aa3ad" stroke-width="2"/><rect x="21" y="12" width="22" height="13" rx="2" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/><path d="M30 15v7l5-3.5z" fill="#ff3b2f"/>'),
- console:scene('<rect x="12" y="3" width="40" height="22" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M22 30h20a4 4 0 0 1 3.8 5.2l-.4 1a2 2 0 0 1-3.3.7L40 35H24l-2.1 1.9a2 2 0 0 1-3.3-.7l-.4-1A4 4 0 0 1 22 30z" fill="#9aa3ad"/>'),
- reading:scene('<rect x="8" y="3" width="48" height="34" rx="3" fill="#000" stroke="#ffeb3b" stroke-width="2"/><text x="32" y="29" text-anchor="middle" font-size="22" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">Aa</text>')};
+ ultrawide:scene('<rect x="4" y="4" width="232" height="62" rx="4" fill="'+SD+'" stroke="'+SR+'" stroke-width="2.5"/>'
+  +'<rect x="10" y="10" width="76" height="50" rx="2" fill="'+SG+'"/>'+[0,1,2,3].map(i=>'<rect x="'+(14+i*7)+'" y="'+(16+i*10)+'" width="'+[40,28,52,34][i]+'" height="6" rx="2" fill="'+['#ff3b2f','#f5a623','#4a90e2','#1a9b4b'][i]+'"/>').join('')
+  +'<rect x="92" y="10" width="64" height="50" rx="2" fill="'+SG+'"/>'+[0,1,2,3,4].map(i=>'<path d="M92 '+(18+i*9)+'h64" stroke="#3a414c"/>').join('')+[0,1,2].map(i=>'<path d="M'+(108+i*16)+' 10v50" stroke="#3a414c"/>').join('')
+  +'<rect x="162" y="10" width="68" height="50" rx="2" fill="'+SG+'"/>'+[22,34,18,40,28,46].map((h,i)=>'<rect x="'+(168+i*10)+'" y="'+(56-h)+'" width="6" height="'+h+'" rx="1" fill="'+SM+'"/>').join('')
+  +glassesTag(110,72)+'<text x="120" y="90" text-anchor="middle" font-size="9" fill="'+SM+'" font-family="-apple-system,system-ui">32:9 · three windows side by side</text>','One very wide screen with a timeline, a spreadsheet and a chart'),
+ cinema:scene('<rect x="44" y="2" width="152" height="60" rx="4" fill="#1b2a4a" stroke="'+SR+'" stroke-width="2.5"/><circle cx="168" cy="18" r="7" fill="#ffeb3b"/><path d="M46 60l34-30 22 18 26-26 40 38z" fill="#2c3e66"/><path d="M110 24v16l13-8z" fill="#fff" opacity=".9"/>'
+  +'<path d="M30 88V72h180v16" fill="none" stroke="'+SM+'" stroke-width="3"/><rect x="38" y="66" width="44" height="10" rx="5" fill="'+SM+'"/><path d="M30 80h180" stroke="'+SM+'" stroke-width="3"/>','A big film screen above a bed'),
+ flight:scene('<rect x="70" y="2" width="100" height="88" rx="40" fill="#0b1220" stroke="'+SM+'" stroke-width="3"/><rect x="82" y="22" width="76" height="44" rx="3" fill="#1b2a4a" stroke="'+SR+'" stroke-width="2.5"/><path d="M114 36v16l13-8z" fill="#fff" opacity=".9"/>'
+  +'<path d="M14 30l40-10-6 8-24 8-4 10-4-8z" fill="'+SM+'"/><rect x="186" y="54" width="44" height="24" rx="3" fill="'+SG+'"/><rect x="196" y="58" width="24" height="12" rx="2" fill="#1a9b4b"/><rect x="230" y="62" width="3" height="8" fill="'+SG+'"/>','A screen in an aircraft window, with a battery'),
+ console:scene('<rect x="44" y="2" width="152" height="60" rx="4" fill="#1d3557" stroke="'+SR+'" stroke-width="2.5"/><rect x="46" y="48" width="148" height="12" fill="#2d6a4f"/>'+[0,1,2].map(i=>'<rect x="'+(70+i*40)+'" y="'+(36-i*6)+'" width="16" height="12" fill="#bc6c25"/>').join('')+'<rect x="96" y="36" width="10" height="12" rx="2" fill="'+SR+'"/><circle cx="160" cy="22" r="4" fill="#ffeb3b"/>'
+  +'<path d="M96 70h48a12 12 0 0 1 11.5 15.4l-.8 2.4a5 5 0 0 1-8.4 1.8L140 85h-40l-6.3 4.6a5 5 0 0 1-8.4-1.8l-.8-2.4A12 12 0 0 1 96 70z" fill="'+SM+'"/><path d="M104 75v8M100 79h8" stroke="#0d0f12" stroke-width="2"/><circle cx="136" cy="77" r="2" fill="#0d0f12"/><circle cx="141" cy="82" r="2" fill="#0d0f12"/>','A game on the big screen, with a controller'),
+ reading:scene('<rect x="20" y="2" width="200" height="88" rx="4" fill="#000" stroke="#ffeb3b" stroke-width="2.5"/><rect x="22" y="34" width="196" height="30" fill="#ffeb3b33"/><path d="M22 34h196M22 64h196" stroke="#ffeb3b" stroke-width="1.5"/>'
+  +'<text x="34" y="27" font-size="20" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">Big, clear</text><text x="34" y="58" font-size="22" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">text to read</text><text x="34" y="86" font-size="20" font-weight="700" fill="#ffeb3b" opacity=".6" font-family="-apple-system,system-ui">line by line</text><path d="M196 42l10 6-10 6" fill="#ffeb3b"/>','Very large yellow text on black with a line guide')};
 const umRender=()=>{if(!um)return;const act=um.modes.find(m=>m.id===um.active);
  $('#mactive').style.display=act?'flex':'none';
  if(act){$('#mactname').textContent=act.name+' is on';$('#mactinfo').textContent=um.awake?'Keeping the Mac awake':''}
  $('#mcards').innerHTML=um.modes.map(m=>{const on=m.id===um.active,f=modeFlow[m.id]||{};
-  const chips=(list,long,todo)=>(list||[]).map((x,i)=>{const tip=esc((long||[])[i]||x[1]);return todo?'<button class="chip" title="'+tip+'" data-todo>'+ic(x[0])+esc(x[1])+'</button>':'<span class="chip" title="'+tip+'">'+ic(x[0])+esc(x[1])+'</span>'}).join('');
-  let h='<div class="card tile" id="mode-'+esc(m.id)+'"><h3 title="'+esc(m.blurb)+'">'+(scenes[m.id]||'')+'<span>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'<span class="blurb">'+esc(m.blurb)+'</span></span></h3>';
+  // Icon-only steps; each step's name and full explanation show on hover.
+  const chips=(list,long,todo)=>(list||[]).map((x,i)=>{const tip=esc(x[1]+((long||[])[i]?': '+(long||[])[i]:''));return todo?'<button class="chip ico" title="'+tip+'" aria-label="'+tip+'" data-todo>'+ic(x[0])+'</button>':'<span class="chip ico" title="'+tip+'" role="img" aria-label="'+tip+'">'+ic(x[0])+'</span>'}).join('');
+  let h='<div class="card tile'+(on?' on':'')+'" id="mode-'+esc(m.id)+'" title="'+esc(m.blurb)+'"><h3>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'</h3>'+(m.id==='second'?sceneSecond(um.secondPlace):(scenes[m.id]||''));
   const macLong=m.kind==='guide'?m.guide:m.mac;
-  if(f.mac)h+='<div class="flow"><span class="who" title="'+(m.kind==='guide'?'What you need':'The Mac does this for you')+'">'+ic(m.kind==='guide'?'pad':'mac')+'</span>'+chips(f.mac,macLong)+(m.id==='second'?'<select id="mplace" aria-label="Where the glasses screen goes">'+Object.entries(placeLbl).map(([k,v])=>'<option value="'+k+'"'+(um.secondPlace===k?' selected':'')+'>'+v.replace(' the Mac screen','')+'</option>').join('')+'</select>':'')+'</div>';
-  if(f.gl)h+='<div class="flow"><span class="who" title="You do this on the glasses (click a step to tick it)">'+ic('glasses')+'</span>'+chips(f.gl,m.checklist,true)+'</div>';
-  if(m.id==='flight')h+='<div class="flow"><span class="who" title="Before you fly. Tip: lower the glasses’ brightness; they draw power from the Mac.">'+ic('battery')+'</span><span class="chip" id="batt">Checking battery…</span></div>';
-  h+='<div class="go">';
-  if(m.kind==='apply')h+=on?'<button class="b" data-moff="1">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">'+ic('play')+' Start</button>';
-  if(m.kind==='reader')h+='<button class="b p" data-mstart="reading">'+ic('text')+' Open reading view</button>';
-  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div></div>'}).join('');
+  h+='<div class="flow">';
+  if(f.mac)h+='<span class="grp"><span class="who" title="'+(m.kind==='guide'?'What you need':'The Mac does this')+'">'+ic(m.kind==='guide'?'pad':'mac')+'</span>'+chips(f.mac,macLong)+(m.id==='second'?'<select id="mplace" aria-label="Where the glasses screen goes">'+Object.entries(placeLbl).map(([k,v])=>'<option value="'+k+'"'+(um.secondPlace===k?' selected':'')+'>'+v.replace(' the Mac screen','')+'</option>').join('')+'</select>':'')+'</span>';
+  if(f.gl)h+='<span class="grp"><span class="who" title="You do this on the glasses (click to tick)">'+ic('glasses')+'</span>'+chips(f.gl,m.checklist,true)+'</span>';
+  if(m.id==='flight')h+='<span class="chip" id="batt" title="Battery. Tip: lower the glasses’ brightness; they draw power from the Mac.">…</span>';
+  if(m.kind==='apply')h+='<span class="go">'+(on?'<button class="b" data-moff="1">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">'+ic('play')+' Start</button>')+'</span>';
+  if(m.kind==='reader')h+='<span class="go"><button class="b p" data-mstart="reading">'+ic('text')+' Open</button></span>';
+  h+='</div>';
+  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div>'}).join('');
  $$('[data-todo]').forEach(b=>b.onclick=()=>b.classList.toggle('done'));
+ const mp=$('#mplace');if(mp)mp.onchange=()=>{const sc=$('#mode-second .scene');if(sc)sc.outerHTML=sceneSecond(mp.value)};
  $$('[data-mstart]').forEach(b=>b.onclick=()=>startUM(b.dataset.mstart,b));
  $$('[data-moff]').forEach(b=>b.onclick=umOff);
  getBatt()};
@@ -525,7 +550,7 @@ const startUM=async(id,b)=>{const out=$('#mres-'+id);if(b)b.disabled=true;if(out
 const umOff=async()=>{try{await api('/api/usemodes/off',{});toast('Mode turned off');getUM(true)}catch(e){toast(e.message)}};
 $('#mactoff').onclick=umOff;
 const getBatt=async()=>{const el=$('#batt');if(!el)return;try{const b=await api('/api/battery');
- el.innerHTML=b.present?'<b>'+b.percent+'%</b>&nbsp;'+esc(b.state)+(b.remaining?' · '+esc(b.remaining)+' left':''):'No battery (desktop Mac)';el.title=b.source||''}catch{el.textContent='Battery unknown'}};
+ el.innerHTML=b.present?ic('battery')+'<b>'+b.percent+'%</b>':ic('plug');el.title=(b.present?b.percent+'% '+b.state+(b.remaining?', '+b.remaining+' left':''):'No battery (desktop Mac)')+'. Tip: lower the glasses’ brightness; they draw power from the Mac.';0}catch{el.textContent='Battery unknown'}};
 setInterval(()=>{if($('#modes').classList.contains('on'))getBatt()},30000);
 setInterval(getUM,15000);getUM();
 
