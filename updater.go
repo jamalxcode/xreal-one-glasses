@@ -222,6 +222,15 @@ func restartInto(exe string, closeListener func()) {
 	if !hasNoOpen {
 		args = append(args, "-no-open") // the page is already open and reconnects itself
 	}
+	// Inside the .app, relaunch through LaunchServices: a process replaced in
+	// place isn't registered again with macOS, so its menu bar icon wouldn't show.
+	if app := appBundlePath(); app != "" {
+		openArgs := append([]string{"-n", "-g", "-a", app, "--args"}, args[1:]...)
+		if err := exec.Command("open", openArgs...).Run(); err == nil {
+			os.Exit(0)
+		}
+		// fall back to replacing the process
+	}
 	if err := syscall.Exec(exe, args, os.Environ()); err != nil {
 		fmt.Fprintln(os.Stderr, "restart failed:", err)
 		os.Exit(1)

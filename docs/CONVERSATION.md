@@ -55,3 +55,4 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 - **Fixes:** opening the app again brings the panel back instead of silently failing; display modes are applied by size and refresh rate, not by list position; native modes are listed first; USB and macOS version lookups are cached.
 - **CI** on every push (gofmt, vet, tests, build) and first unit tests.
 - Released v0.3.0 and updated the installed app through its own updater.
+- v0.3.1: after an update the app relaunches through macOS instead of replacing itself in place, so the menu bar icon comes back.
