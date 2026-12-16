@@ -259,7 +259,11 @@ show(store.get('tab','device'));
 const subWant={};
 const subKey=c=>c.id||(c.querySelector('h3')||c).textContent.trim();
 const subLabel=c=>{const h=c.querySelector('h3');if(!h)return'Tool';const x=h.cloneNode(true);let on=false;x.querySelectorAll('.n').forEach(n=>{if(n.textContent.trim()==='On')on=true;n.parentNode.removeChild(n)});return(on?'● ':'')+x.textContent.trim()};
-function subnav(sec){
+// Re-fit when the window or any tool changes size (tools fill in as data arrives),
+// ignoring the size changes the fitting itself causes.
+let fitting=false;
+function subnav(sec){fitting=true;try{subnav0(sec)}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>{fitting=false}))}}
+function subnav0(sec){
  if(!sec.classList.contains('on'))return; // measured when the tab is opened
  const items=[...sec.querySelectorAll(':scope>.grid>.card,:scope>.card[data-sub]')];
  const grid=sec.querySelector(':scope>.grid');
@@ -290,9 +294,13 @@ function subnav(sec){
    if(over()){c.classList.add('cols');if(over()){c.classList.replace('cols','cols3')}}}}
  btns.forEach((b,k)=>b.setAttribute('aria-selected',cur.includes(items[k])));
 }
-let fitT;addEventListener('resize',()=>{clearTimeout(fitT);fitT=setTimeout(()=>{const s=$('section.tab.on');if(s)subnav(s)},120)});
+let fitT;const refit=()=>{clearTimeout(fitT);fitT=setTimeout(()=>{const s=$('section.tab.on');if(s)subnav(s)},120)};
+addEventListener('resize',refit);addEventListener('load',refit);document.addEventListener('visibilitychange',refit);
+const fitRO=new ResizeObserver(()=>{if(!fitting)refit()});
+const watchCards=()=>$$('section.tab .card').forEach(c=>fitRO.observe(c));
 function pickSub(id,key){subWant[id]=key;store.set('sub:'+id,key);const sec=document.getElementById(id);if(!sec)return;subnav(sec);const c=[...sec.querySelectorAll('.card')].find(c=>subKey(c)===key);if(c&&sec.classList.contains('fitall'))c.scrollIntoView({block:'nearest'})}
-$$('section.tab').forEach(sec=>{subnav(sec);const g=sec.querySelector(':scope>.grid');if(g)new MutationObserver(()=>subnav(sec)).observe(g,{childList:true})});
+$$('section.tab').forEach(sec=>{subnav(sec);const g=sec.querySelector(':scope>.grid');if(g)new MutationObserver(()=>{watchCards();subnav(sec)}).observe(g,{childList:true})});
+watchCards();
 
 // 1-5 native API
 const api=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j};
