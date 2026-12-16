@@ -178,15 +178,26 @@ func setLayout(mirror bool) error {
 		}
 		return setMirror(g, builtin)
 	}
+	// Turning mirroring off for one screen of a mirror set ends it for the
+	// whole set, and macOS then refuses the same call for the other screen,
+	// so only ask once and judge the result by the layout afterwards.
 	var err error
-	for _, d := range disp {
+	for _, d := range listDisplays(displayVendor) {
 		if d.MirrorOf != 0 || d.Mirrored {
-			if e := setMirror(d.ID, 0); e != nil {
-				err = e
-			}
+			err = setMirror(d.ID, 0)
+			break
 		}
 	}
-	return err
+	if err == nil {
+		return nil
+	}
+	time.Sleep(time.Second)
+	for _, d := range listDisplays(displayVendor) {
+		if d.MirrorOf != 0 || d.Mirrored {
+			return err
+		}
+	}
+	return nil
 }
 
 // applyProfile sets the Mac-side parts of a profile: layout, resolution, refresh.
