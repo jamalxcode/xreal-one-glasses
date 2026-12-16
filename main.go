@@ -146,6 +146,7 @@ func main() {
 	flag.Parse()
 
 	hidStart(usbVendor)
+	go syncBundleVersion()
 
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(webFS, "web")

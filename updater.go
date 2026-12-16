@@ -227,3 +227,26 @@ func restartInto(exe string, closeListener func()) {
 		os.Exit(1)
 	}
 }
+
+// syncBundleVersion keeps the .app's Info.plist version in step with the
+// running binary after a self-update, then re-signs the bundle.
+func syncBundleVersion() {
+	exe, err := os.Executable()
+	if err != nil {
+		return
+	}
+	exe, _ = filepath.EvalSymlinks(exe)
+	i := strings.Index(exe, ".app/Contents/MacOS/")
+	if i < 0 || strings.Contains(version, "dev") {
+		return
+	}
+	app := exe[:i+4]
+	plist := filepath.Join(app, "Contents", "Info.plist")
+	out, err := exec.Command("plutil", "-extract", "CFBundleShortVersionString", "raw", plist).Output()
+	if err != nil || strings.TrimSpace(string(out)) == version {
+		return
+	}
+	if exec.Command("plutil", "-replace", "CFBundleShortVersionString", "-string", version, plist).Run() == nil {
+		exec.Command("codesign", "--force", "--deep", "-s", "-", app).Run()
+	}
+}
