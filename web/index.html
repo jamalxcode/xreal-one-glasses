@@ -304,6 +304,21 @@ watchCards();
 
 // 1-5 native API
 const api=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j};
+// The glasses offer ~40 modes; only a few are worth picking. Each size is
+// offered at its highest refresh rate, and 4:3 or odd sizes are left out
+// because they don't fill the 16:9 panel.
+const sameMode=(m,c)=>m.w===c.w&&m.h===c.h&&Math.round(m.hz)===Math.round(c.hz)&&m.pw===c.pw;
+function usefulModes(ms,cur){
+ const best=(w,h,hidpi)=>ms.filter(m=>m.w===w&&m.h===h&&(m.pw!==m.w)===hidpi).sort((a,b)=>b.hz-a.hz)[0];
+ const out=[];const add=(m,why)=>{if(m&&!out.some(x=>sameMode(x,m)))out.push({...m,why})};
+ ms.filter(m=>m.w/m.h>=3.4).sort((a,b)=>b.w-a.w||b.hz-a.hz).slice(0,1).forEach(m=>add(best(m.w,m.h,m.pw!==m.w),'ultrawide'));
+ add(best(1920,1080,false),'native, sharpest');
+ add(best(960,540,true),'large, sharp text');
+ add(best(1600,900,false),'bigger text');
+ add(best(1280,720,false),'biggest text');
+ if(cur&&!out.some(x=>sameMode(x,cur))){const c=ms.find(m=>sameMode(m,cur));if(c)out.push({...c,why:'current'})}
+ return out.length?out:ms.map(m=>({...m,why:''}));
+}
 const mlog=$('#mlog');let lines=[],cnt=0,since=-1,st=null,modesFor=0,glModes=[];
 const h4=n=>'0x'+Number(n).toString(16).padStart(4,'0');
 const renderStatus=()=>{
@@ -315,8 +330,8 @@ const renderStatus=()=>{
  $('#dinfo').innerHTML=hid.length?'<tr><th>#</th><th>Usage</th><th>In/Out/Feat</th></tr>'+hid.map(h=>'<tr><td>'+h.index+'</td><td>'+esc(h4(h.usagePage)+' / '+h4(h.usage))+'</td><td>'+h.inSize+' / '+h.outSize+' / '+h.featureSize+'</td></tr>').join(''):'<tr><td>Interfaces</td><td>'+(st.hidOpen===0?'none yet':'HID access not granted')+'</td></tr>';
  const sel=$('#rif'),keep=sel.value;sel.innerHTML=hid.length?hid.map(h=>'<option value="'+h.index+'">Interface '+h.index+' ('+esc(h4(h.usagePage))+')</option>').join(''):'<option>No device</option>';sel.value=keep;
  $('#gnow').textContent=g?'Now: '+g.current.w+'×'+g.current.h+(g.current.pw!==g.current.w?' (HiDPI)':'')+' @ '+Math.round(g.current.hz)+' Hz, '+(g.mirrored?'mirrored':'extended'):'Glasses display not found.';
- if(g&&modesFor!==g.id){modesFor=g.id;api('/api/modes?id='+g.id).then(ms=>{const seen=new Set();glModes=ms.filter(m=>m.usable).filter(m=>{const k=m.w+'x'+m.h+'@'+Math.round(m.hz)+(m.pw!==m.w);return seen.has(k)?false:seen.add(k)}).sort((x,y)=>((x.pw!==x.w)-(y.pw!==y.w))||y.w-x.w||y.h-x.h||y.hz-x.hz);
-  $('#gmode').innerHTML=glModes.map((m,i)=>'<option value="'+i+'"'+(m.w===g.current.w&&m.h===g.current.h&&Math.round(m.hz)===Math.round(g.current.hz)&&m.pw===g.current.pw?' selected':'')+'>'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+' @ '+Math.round(m.hz)+' Hz</option>').join('');
+ if(g&&modesFor!==g.id){modesFor=g.id;api('/api/modes?id='+g.id).then(ms=>{glModes=usefulModes(ms.filter(m=>m.usable),g.current);
+  $('#gmode').innerHTML=glModes.map((m,i)=>'<option value="'+i+'"'+(sameMode(m,g.current)?' selected':'')+'>'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+' @ '+Math.round(m.hz)+' Hz · '+m.why+'</option>').join('');
   fillRes()}).catch(()=>{})}
  if(!g)modesFor=0;
  compat();

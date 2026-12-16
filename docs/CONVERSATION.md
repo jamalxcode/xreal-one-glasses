@@ -91,3 +91,9 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 **What was done (v0.4.4):** the panel never scrolls. Under the main tabs each tab now has a row of tool tabs. If all of a tab's tools fit in the window they are shown together in a tight grid (cards only as tall as their content); otherwise neighbouring tools that fit together share a view, and the tool tabs show which ones are on screen. A tool taller than the window flows into two or three columns across its width. The reading view's text area shrinks to fit and scrolls inside itself, like any reading pane. The layout re-fits when the window is resized. The page is served with `Cache-Control: no-cache` so the window never shows a stale copy after an update.
 
 **v0.4.5:** in the real app window the layout was measured before the tools had loaded their data, so the Connect tab showed every tool at once with a scrollbar. The panel now re-fits whenever a tool or the window changes size. Checked in the app window itself.
+
+## Request 12
+
+> this list is way too long to be useful, shorten it and only include what can be puseful and at max performance
+
+**What was done (v0.4.6):** the Glasses display control list went from 39 modes to 4, each at its highest refresh rate (120 Hz on the One) and labelled: 1920×1080 (native, sharpest), 960×540 HiDPI (large, sharp text), 1600×900 (bigger text) and 1280×720 (biggest text). 4:3 and odd sizes are left out because they don't fill the 16:9 panel. A 32:9 ultrawide mode is added at the top if the glasses offer one, and the current mode stays in the list if it is something else. The profile resolution list uses the same short set.
