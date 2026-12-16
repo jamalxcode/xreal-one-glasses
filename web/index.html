@@ -141,9 +141,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
    <div class="big" id="brk">20:00</div>
    <div class="row"><button class="b p" id="bgo">Start</button><button class="b" id="brst">Reset</button><select id="bmin" aria-label="Interval"><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div></div>
   <div class="card"><h3><span class="n">14</span>Wear time log</h3>
-   <p>Start when you put them on. Sessions are kept in this browser.</p>
-   <div class="big" id="wt">0:00:00</div>
-   <div class="row"><button class="b p" id="wgo">Start session</button></div>
+   <p>Tracked automatically: a session starts when the glasses are plugged in and ends when they're unplugged.</p>
+   <div class="big" id="wt">—</div>
+   <p class="mute" id="wnow"></p>
+   <div id="wweek"></div>
    <div id="wlog"></div></div>
   <div class="card"><h3><span class="n">15</span>Pixel refresher</h3>
    <p>Slowly cycles full-screen colours to even out a static image left on the micro‑OLED panel. Run for a few minutes.</p>
@@ -159,13 +160,16 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
    <div class="row">Distance <input type="range" id="dist" min="1" max="10" step=".5" value="4" aria-label="Distance in metres"><b id="distv">4 m</b></div>
    <div class="big" id="diag">147″</div><p class="mute" id="diagx"></p></div>
   <div class="card"><h3><span class="n">17</span>Setting profiles</h3>
-   <p>Save how you set the glasses for each use, then recall it.</p>
+   <p>One click sets the Mac side: resolution, refresh rate and mirror or extend. Brightness, dimming and screen mode are reminders for the glasses' own buttons. Profiles are also in the menu bar icon.</p>
    <input id="pname" placeholder="Profile name, e.g. Flight movie" style="width:100%">
-   <div class="row"><select id="pmode" aria-label="Screen mode"><option>Anchor</option><option>Follow</option><option>Side view</option><option>Ultrawide</option><option>3D (SBS)</option></select>
-   <select id="phz" aria-label="Refresh rate"><option>60 Hz</option><option>72 Hz</option><option>90 Hz</option><option>120 Hz</option></select></div>
+   <div class="row"><select id="pres" aria-label="Resolution" style="flex:1"><option value="">Keep resolution</option></select>
+   <select id="phz" aria-label="Refresh rate"><option value="">Keep refresh</option><option>60 Hz</option><option>90 Hz</option><option>120 Hz</option></select></div>
+   <div class="row"><select id="play" aria-label="Layout"><option value="">Keep layout</option><option value="mirror">Mirror Mac screen</option><option value="extend">Extended desktop</option></select>
+   <select id="pmode" aria-label="Screen mode on the glasses"><option>Anchor</option><option>Follow</option><option>Side view</option><option>Ultrawide</option><option>3D (SBS)</option></select></div>
    <div class="row">Brightness <input type="range" id="pbri" min="1" max="10" value="6" aria-label="Brightness"></div>
    <div class="row">Dimming <input type="range" id="pdim" min="0" max="3" value="1" aria-label="Dimming"></div>
    <div class="row"><button class="b p" id="psave">Save profile</button></div>
+   <div class="row">When the glasses connect, apply <select id="pauto" aria-label="Profile applied on connect" style="flex:1"><option value="">nothing</option></select></div>
    <div id="plist"></div></div>
   <div class="card"><h3><span class="n">18</span>Speaker test</h3>
    <p>Plays a tone left, right, then both, to check the temple speakers.</p>
@@ -203,7 +207,7 @@ show(store.get('tab','device'));
 
 // 1-5 native API
 const api=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.statusText);return j};
-const mlog=$('#mlog');let lines=[],cnt=0,since=-1,st=null,modesFor=0;
+const mlog=$('#mlog');let lines=[],cnt=0,since=-1,st=null,modesFor=0,glModes=[];
 const h4=n=>'0x'+Number(n).toString(16).padStart(4,'0');
 const renderStatus=()=>{
  const u=st.usb||[],g=st.glasses,ok=u.length||g;
@@ -214,7 +218,9 @@ const renderStatus=()=>{
  $('#dinfo').innerHTML=hid.length?'<tr><th>#</th><th>Usage</th><th>In/Out/Feat</th></tr>'+hid.map(h=>'<tr><td>'+h.index+'</td><td>'+esc(h4(h.usagePage)+' / '+h4(h.usage))+'</td><td>'+h.inSize+' / '+h.outSize+' / '+h.featureSize+'</td></tr>').join(''):'<tr><td>Interfaces</td><td>'+(st.hidOpen===0?'none yet':'HID access not granted')+'</td></tr>';
  const sel=$('#rif'),keep=sel.value;sel.innerHTML=hid.length?hid.map(h=>'<option value="'+h.index+'">Interface '+h.index+' ('+esc(h4(h.usagePage))+')</option>').join(''):'<option>No device</option>';sel.value=keep;
  $('#gnow').textContent=g?'Now: '+g.current.w+'×'+g.current.h+(g.current.pw!==g.current.w?' (HiDPI)':'')+' @ '+Math.round(g.current.hz)+' Hz, '+(g.mirrored?'mirrored':'extended'):'Glasses display not found.';
- if(g&&modesFor!==g.id){modesFor=g.id;api('/api/modes?id='+g.id).then(ms=>{const seen=new Set();$('#gmode').innerHTML=ms.filter(m=>m.usable).filter(m=>{const k=m.w+'x'+m.h+'@'+Math.round(m.hz)+(m.pw!==m.w);return seen.has(k)?false:seen.add(k)}).sort((x,y)=>y.pw-x.pw||y.w-x.w||y.hz-x.hz).map(m=>'<option value="'+m.index+'"'+(m.w===g.current.w&&m.h===g.current.h&&Math.round(m.hz)===Math.round(g.current.hz)&&m.pw===g.current.pw?' selected':'')+'>'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+' @ '+Math.round(m.hz)+' Hz</option>').join('')}).catch(()=>{})}
+ if(g&&modesFor!==g.id){modesFor=g.id;api('/api/modes?id='+g.id).then(ms=>{const seen=new Set();glModes=ms.filter(m=>m.usable).filter(m=>{const k=m.w+'x'+m.h+'@'+Math.round(m.hz)+(m.pw!==m.w);return seen.has(k)?false:seen.add(k)}).sort((x,y)=>((x.pw!==x.w)-(y.pw!==y.w))||y.w-x.w||y.h-x.h||y.hz-x.hz);
+  $('#gmode').innerHTML=glModes.map((m,i)=>'<option value="'+i+'"'+(m.w===g.current.w&&m.h===g.current.h&&Math.round(m.hz)===Math.round(g.current.hz)&&m.pw===g.current.pw?' selected':'')+'>'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+' @ '+Math.round(m.hz)+' Hz</option>').join('');
+  fillRes()}).catch(()=>{})}
  if(!g)modesFor=0;
  compat();
 };
@@ -227,7 +233,7 @@ $('#mclr').onclick=()=>{lines=[];mlog.textContent=''};
 const rl=m=>$('#rlog').textContent=m+'\n'+$('#rlog').textContent;
 $('#rsend').onclick=async()=>{try{await api('/api/hid/send',{Iface:+$('#rif').value,ID:+$('#rid').value,Hex:$('#rhex').value,Feature:$('#rkind').value==='1'});rl('Sent #'+$('#rid').value+': '+$('#rhex').value)}catch(e){rl('Error: '+e.message)}};
 $('#rget').onclick=async()=>{try{const j=await api('/api/hid/feature?iface='+$('#rif').value+'&id='+$('#rid').value);rl('Feature #'+$('#rid').value+': '+j.hex)}catch(e){rl('Error: '+e.message)}};
-$('#gset').onclick=async()=>{if(!st?.glasses)return;try{await api('/api/mode',{ID:st.glasses.id,Index:+$('#gmode').value});toast('Display mode applied');setTimeout(poll,800)}catch(e){toast(e.message)}};
+$('#gset').onclick=async()=>{const m=glModes[+$('#gmode').value];if(!st?.glasses||!m)return;try{await api('/api/mode',{ID:st.glasses.id,W:m.w,H:m.h,PW:m.pw,Hz:m.hz});toast('Display mode applied');setTimeout(poll,800)}catch(e){toast(e.message)}};
 $('#mOn').onclick=async()=>{try{await api('/api/mirror',{Mirror:true});toast('Mirroring the Mac screen');setTimeout(poll,1200)}catch(e){toast(e.message)}};
 $('#mOff').onclick=async()=>{try{await api('/api/mirror',{Mirror:false});toast('Extended desktop');setTimeout(poll,1200)}catch(e){toast(e.message)}};
 const target=null;
@@ -275,30 +281,50 @@ $('#bgo').onclick=()=>{if(bInt){clearInterval(bInt);bInt=0;$('#bgo').textContent
  $('#bgo').textContent='Pause';bInt=setInterval(()=>{bLeft--;if(bLeft<=0){beep(0,880,.4);toast('Break: look 20 feet away for 20 seconds');bLeft=+$('#bmin').value*60}bFmt()},1000)};
 $('#brst').onclick=()=>{bLeft=+$('#bmin').value*60;bFmt()};
 
-// 14 wear log
-let ws=store.get('wstart',null),wI=0;const sess=store.get('wsess',[]);
+// 14 wear log (tracked by the app)
 const hms=s=>Math.floor(s/3600)+':'+String(Math.floor(s/60)%60).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
-const wRender=()=>{const day=new Date().toDateString();const today=sess.filter(x=>new Date(x[0]).toDateString()===day).reduce((a,x)=>a+x[1],0);
- const max=Math.max(1,...sess.slice(-5).map(x=>x[1]));
- $('#wlog').innerHTML='<p class="mute">Today: '+hms(today)+'</p>'+sess.slice(-5).reverse().map(x=>'<div class="mute">'+esc(new Date(x[0]).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+hms(x[1])+'</div><div class="bar"><i style="width:'+(x[1]/max*100)+'%"></i></div>').join('')};
-const wTick=()=>$('#wt').textContent=hms(ws?Math.floor((Date.now()-ws)/1000):0);
-const wRun=()=>{$('#wgo').textContent=ws?'End session':'Start session';clearInterval(wI);if(ws)wI=setInterval(wTick,1000);wTick()};
-$('#wgo').onclick=()=>{if(ws){sess.push([ws,Math.floor((Date.now()-ws)/1000)]);store.set('wsess',sess.slice(-200));ws=null}else ws=Date.now();store.set('wstart',ws);wRun();wRender()};
-wRun();wRender();
+const hm=s=>s>=3600?Math.floor(s/3600)+' h '+Math.floor(s/60)%60+' m':Math.floor(s/60)+' m';
+let wear=null;
+const wRender=()=>{if(!wear)return;const act=wear.active;
+ $('#wt').textContent=act?hms(Math.floor((Date.now()-act)/1000)):'Not wearing';
+ $('#wnow').textContent=(act?'On since '+new Date(act).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+' · ':'')+'Today: '+hm(wear.today);
+ const days=wear.week||[],mx=Math.max(1,...days),names=days.map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d.toLocaleDateString([], {weekday:'short'})});
+ $('#wweek').innerHTML=days.map((v,i)=>'<div class="row" style="margin:2px 0;gap:8px"><span class="mute" style="width:3em">'+esc(names[i])+'</span><div class="bar" style="flex:1"><i style="width:'+(v/mx*100)+'%"></i></div><span class="mute" style="width:5em;text-align:end">'+(v?hm(v):'—')+'</span></div>').join('');
+ $('#wlog').innerHTML=(wear.sessions||[]).slice(-5).reverse().map(x=>'<div class="mute">'+esc(new Date(x.start).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+hms(x.secs)+'</div>').join('')};
+const getWear=async()=>{try{wear=await api('/api/wear');wRender()}catch{}};
+// move sessions logged by hand in older versions into the app, once
+(async()=>{const old=store.get('wsess',null);if(old&&old.length){try{await api('/api/wear/import',{Sessions:old});store.set('wsess',[])}catch{}}getWear()})();
+setInterval(getWear,30000);setInterval(wRender,1000);
 
 // 16 size calc  (50° diagonal FOV, 16:9)
 const calc=()=>{const d=+$('#dist').value;const diag=2*d*Math.tan(25*Math.PI/180);const inch=diag/0.0254;const w=diag*16/Math.hypot(16,9),h=diag*9/Math.hypot(16,9);
  $('#distv').textContent=d+' m';$('#diag').textContent=Math.round(inch)+'″';$('#diagx').textContent='About '+w.toFixed(2)+' × '+h.toFixed(2)+' m, like a TV that size at '+d+' m away.';$('#stageLbl').textContent='≈ '+Math.round(inch)+' in at '+d+' m'};
 $('#dist').oninput=calc;calc();
 
-// 17 profiles
-let profs=store.get('profs',[{n:'Flight movie',m:'Anchor',hz:'60 Hz',b:5,d:3},{n:'Laptop work',m:'Anchor',hz:'90 Hz',b:7,d:2},{n:'Gaming',m:'Follow',hz:'120 Hz',b:8,d:3}]);
-const pRender=()=>{$('#plist').innerHTML=(profs.length?'<p class="mute" style="margin-top:10px">Examples to start from; edit or delete them.</p>':'')+'<table>'+profs.map((p,i)=>'<tr><td><b>'+esc(p.n)+'</b><br><span class="mute">'+esc(p.m)+' · '+esc(p.hz)+' · bright '+p.b+' · dim '+p.d+'</span></td><td style="text-align:end;white-space:nowrap"><button class="b" data-l="'+i+'">Load</button> <button class="b" data-x="'+i+'" aria-label="Delete">✕</button></td></tr>').join('')+'</table>';
- $$('[data-l]').forEach(b=>b.onclick=()=>{const p=profs[b.dataset.l];$('#pname').value=p.n;$('#pmode').value=p.m;$('#phz').value=p.hz;$('#pbri').value=p.b;$('#pdim').value=p.d;toast('Loaded “'+p.n+'”: set these on the glasses')});
- $$('[data-x]').forEach(b=>b.onclick=()=>{profs.splice(b.dataset.x,1);store.set('profs',profs);pRender()})};
+// 17 profiles (stored by the app, shared with the menu bar)
+let profs=[],autoP='';
+const resLabel=p=>p.w?p.w+'×'+p.h+(p.hi?' HiDPI':''):'';
+const fillRes=()=>{const keep=$('#pres').value,seen=new Set();
+ $('#pres').innerHTML='<option value="">Keep resolution</option>'+glModes.filter(m=>{const k=m.w+','+m.h+','+(m.pw!==m.w?1:0);return seen.has(k)?false:seen.add(k)}).map(m=>{const v=m.w+','+m.h+','+(m.pw!==m.w?1:0);return '<option value="'+v+'">'+m.w+'×'+m.h+(m.pw!==m.w?' HiDPI':'')+'</option>'}).join('');
+ $('#pres').value=keep};
+const pSave=async()=>{try{await api('/api/profiles',{profiles:profs,auto:autoP})}catch(e){toast('Couldn’t save: '+e.message)}};
+const pRender=()=>{
+ $('#pauto').innerHTML='<option value="">nothing</option>'+profs.map(p=>'<option>'+esc(p.n)+'</option>').join('');$('#pauto').value=autoP;
+ $('#plist').innerHTML='<table>'+profs.map((p,i)=>{const mac=[resLabel(p),p.hz,p.lay==='mirror'?'mirrored':p.lay==='extend'?'extended':''].filter(Boolean).join(' · ')||'no Mac-side settings';
+  return '<tr><td><b>'+esc(p.n)+'</b>'+(p.n===autoP?' <span class="n">on connect</span>':'')+'<br><span class="mute">'+esc(mac)+'<br>Glasses: '+esc(p.m)+' · bright '+p.b+' · dim '+p.d+'</span></td><td style="text-align:end;white-space:nowrap"><button class="b p" data-ap="'+i+'">Apply</button> <button class="b" data-l="'+i+'">Edit</button> <button class="b" data-x="'+i+'" aria-label="Delete">✕</button></td></tr>'}).join('')+'</table>';
+ $$('[data-ap]').forEach(b=>b.onclick=async()=>{const p=profs[b.dataset.ap];b.disabled=true;try{const r=await api('/api/profiles/apply',{Name:p.n});toast('Applied “'+p.n+'”: '+r.summary+'. On the glasses: '+p.m+', brightness '+p.b+', dimming '+p.d);setTimeout(poll,1500)}catch(e){toast(e.message)}b.disabled=false});
+ $$('[data-l]').forEach(b=>b.onclick=()=>{const p=profs[b.dataset.l];$('#pname').value=p.n;$('#pmode').value=p.m;$('#phz').value=p.hz||'';$('#pbri').value=p.b;$('#pdim').value=p.d;$('#play').value=p.lay||'';const v=p.w?p.w+','+p.h+','+(p.hi?1:0):'';if(v&&![...$('#pres').options].some(o=>o.value===v))$('#pres').insertAdjacentHTML('beforeend','<option value="'+v+'">'+esc(resLabel(p))+'</option>');$('#pres').value=v;$('#pname').focus()});
+ $$('[data-x]').forEach(b=>b.onclick=()=>{const p=profs.splice(b.dataset.x,1)[0];if(p&&p.n===autoP)autoP='';pSave();pRender();toast('Deleted “'+p.n+'”')})};
 $('#psave').onclick=()=>{const n=$('#pname').value.trim();if(!n){toast('Give the profile a name');return}
- const p={n,m:$('#pmode').value,hz:$('#phz').value,b:+$('#pbri').value,d:+$('#pdim').value};const i=profs.findIndex(x=>x.n===n);if(i>=0)profs[i]=p;else profs.push(p);store.set('profs',profs);pRender();toast('Saved')};
-pRender();
+ const [w,h,hi]=($('#pres').value||'0,0,0').split(',').map(Number);
+ const p={n,m:$('#pmode').value,hz:$('#phz').value,b:+$('#pbri').value,d:+$('#pdim').value,w,h,hi:!!hi,lay:$('#play').value};
+ const i=profs.findIndex(x=>x.n===n);if(i>=0)profs[i]=p;else profs.push(p);pSave();pRender();toast('Saved “'+n+'”')};
+$('#pauto').onchange=()=>{autoP=$('#pauto').value;pSave();pRender()};
+(async()=>{try{const j=await api('/api/profiles');profs=j.profiles||[];autoP=j.auto||'';
+ // bring over profiles saved in the browser by older versions, once
+ const old=store.get('profs',null);
+ if(!j.imported&&old&&old.length){for(const o of old)if(!profs.some(p=>p.n===o.n))profs.push({w:0,h:0,hi:false,lay:'',...o,hz:['60 Hz','90 Hz','120 Hz'].includes(o.hz)?o.hz:''});await pSave()}
+ pRender()}catch(e){$('#plist').textContent='Couldn’t load profiles: '+e.message}})();
 
 // 18 audio
 let ac=null;

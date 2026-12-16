@@ -16,8 +16,10 @@ import (
 	"os/exec"
 	"regexp"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -140,13 +142,88 @@ func sameOrigin(next http.Handler) http.Handler {
 	})
 }
 
+var (
+	listener   net.Listener
+	restarting atomic.Bool
+	baseURL    string
+
+	macOnce sync.Once
+	macVer  string
+
+	usbMu    sync.Mutex
+	usbCache []USBDevice
+	usbAt    time.Time
+	usbHID   = -1
+)
+
+func macVersionCached() string {
+	macOnce.Do(func() { macVer = macVersion() })
+	return macVer
+}
+
+// cachedUSB re-reads the IORegistry only when the HID interface count changes
+// or every 30 seconds.
+func cachedUSB(hidCount int) []USBDevice {
+	usbMu.Lock()
+	defer usbMu.Unlock()
+	if hidCount != usbHID || time.Since(usbAt) > 30*time.Second {
+		usbCache, usbAt, usbHID = usbDevices(), time.Now(), hidCount
+	}
+	return usbCache
+}
+
+// beginUpdate installs the latest release and restarts into it.
+func beginUpdate() error {
+	if !restarting.CompareAndSwap(false, true) {
+		return fmt.Errorf("an update is already being installed")
+	}
+	exe, v, err := applyUpdate()
+	if err != nil {
+		restarting.Store(false)
+		return err
+	}
+	log.Printf("updated to %s, restarting", v)
+	go restartInto(exe, func() { listener.Close() })
+	return nil
+}
+
+// alreadyRunning reports whether our own app answers on addr.
+func alreadyRunning(addr string) bool {
+	c := &http.Client{Timeout: 2 * time.Second}
+	res, err := c.Get("http://" + addr + "/api/update")
+	if err != nil {
+		return false
+	}
+	defer res.Body.Close()
+	var info UpdateInfo
+	return json.NewDecoder(res.Body).Decode(&info) == nil && info.Current != ""
+}
+
+func ok(w http.ResponseWriter) { writeJSON(w, map[string]bool{"ok": true}) }
+
 func main() {
 	port := flag.Int("port", 8737, "local port")
 	noOpen := flag.Bool("no-open", false, "don't open the browser")
+	noMenu := flag.Bool("no-menubar", false, "run without the menu bar icon")
 	flag.Parse()
 
+	addr := fmt.Sprintf("127.0.0.1:%d", *port)
+	baseURL = "http://" + addr
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		if alreadyRunning(addr) {
+			// Opening the app again just brings the panel back.
+			exec.Command("open", baseURL).Run()
+			return
+		}
+		log.Fatalf("can't listen on %s: %v", addr, err)
+	}
+	listener = ln
+
+	loadConfig()
 	hidStart(usbVendor)
 	go syncBundleVersion()
+	go wearLoop()
 
 	mux := http.NewServeMux()
 	sub, _ := fs.Sub(webFS, "web")
@@ -160,15 +237,17 @@ func main() {
 				glasses = &disp[i]
 			}
 		}
+		hid := hidList()
 		writeJSON(w, map[string]any{
-			"usb":      usbDevices(),
+			"usb":      cachedUSB(len(hid)),
 			"displays": disp,
 			"glasses":  glasses,
-			"hid":      hidList(),
+			"hid":      hid,
 			"hidOpen":  hidOpenStatus(),
-			"macos":    macVersion(),
+			"macos":    macVersionCached(),
 			"go":       runtime.Version(),
 			"arch":     runtime.GOARCH,
+			"version":  version,
 		})
 	})
 
@@ -177,20 +256,31 @@ func main() {
 		writeJSON(w, displayModes(uint32(id)))
 	})
 
+	// The mode is matched by its size and refresh rate, not a list position,
+	// because macOS can reorder the list after a display change.
 	mux.HandleFunc("POST /api/mode", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			ID    uint32
-			Index int
+			ID       uint32
+			W, H, PW int
+			Hz       float64
 		}
 		if err := readBody(r, &req); err != nil {
 			fail(w, 400, err)
 			return
 		}
-		if err := setDisplayMode(req.ID, req.Index); err != nil {
+		if req.W == 0 || req.H == 0 || req.Hz == 0 {
+			fail(w, 400, fmt.Errorf("W, H and Hz are required"))
+			return
+		}
+		idx, err := findMode(req.ID, Mode{}, req.W, req.H, req.PW, nil, req.Hz)
+		if err == nil {
+			err = setDisplayMode(req.ID, idx)
+		}
+		if err != nil {
 			fail(w, 500, err)
 			return
 		}
-		writeJSON(w, map[string]bool{"ok": true})
+		ok(w)
 	})
 
 	// mirror: true = glasses mirror the built-in screen, false = extended desktop
@@ -200,41 +290,87 @@ func main() {
 			fail(w, 400, err)
 			return
 		}
-		disp := listDisplays(displayVendor)
-		var g, builtin uint32
-		for _, d := range disp {
-			if d.Glasses {
-				g = d.ID
-			}
-			if d.Builtin {
-				builtin = d.ID
-			}
-		}
-		if g == 0 {
-			fail(w, 404, fmt.Errorf("glasses display not found"))
-			return
-		}
-		var err error
-		if req.Mirror {
-			if builtin == 0 {
-				err = fmt.Errorf("no built-in screen to mirror")
-			} else {
-				err = setMirror(g, builtin)
-			}
-		} else {
-			for _, d := range disp {
-				if d.MirrorOf != 0 || d.Mirrored {
-					if e := setMirror(d.ID, 0); e != nil {
-						err = e
-					}
-				}
-			}
-		}
-		if err != nil {
+		if err := setLayout(req.Mirror); err != nil {
 			fail(w, 500, err)
 			return
 		}
-		writeJSON(w, map[string]bool{"ok": true})
+		ok(w)
+	})
+
+	mux.HandleFunc("GET /api/profiles", func(w http.ResponseWriter, r *http.Request) {
+		cfgMu.Lock()
+		defer cfgMu.Unlock()
+		writeJSON(w, map[string]any{"profiles": cfg.Profiles, "auto": cfg.AutoProfile, "imported": cfg.Imported})
+	})
+	mux.HandleFunc("POST /api/profiles", func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Profiles []Profile `json:"profiles"`
+			Auto     string    `json:"auto"`
+		}
+		if err := readBody(r, &req); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		if req.Profiles == nil {
+			req.Profiles = []Profile{}
+		}
+		cfgMu.Lock()
+		cfg.Profiles, cfg.AutoProfile, cfg.Imported = req.Profiles, req.Auto, true
+		saveConfigLocked()
+		cfgMu.Unlock()
+		go menuRefreshProfiles()
+		ok(w)
+	})
+	mux.HandleFunc("POST /api/profiles/apply", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Name string }
+		if err := readBody(r, &req); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		cfgMu.Lock()
+		var p *Profile
+		for _, x := range cfg.Profiles {
+			if x.Name == req.Name {
+				xx := x
+				p = &xx
+			}
+		}
+		cfgMu.Unlock()
+		if p == nil {
+			fail(w, 404, fmt.Errorf("no profile named %q", req.Name))
+			return
+		}
+		if err := applyProfile(*p); err != nil {
+			fail(w, 500, err)
+			return
+		}
+		writeJSON(w, map[string]string{"ok": "true", "summary": profileSummary(*p)})
+	})
+
+	mux.HandleFunc("GET /api/wear", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, wearInfo())
+	})
+	// One-time import of sessions logged by hand in earlier versions.
+	mux.HandleFunc("POST /api/wear/import", func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Sessions [][2]int64 }
+		if err := readBody(r, &req); err != nil {
+			fail(w, 400, err)
+			return
+		}
+		cfgMu.Lock()
+		have := map[int64]bool{}
+		for _, s := range cfg.Sessions {
+			have[s.Start] = true
+		}
+		for _, s := range req.Sessions {
+			if s[0] > 0 && s[1] > 0 && !have[s[0]] {
+				cfg.Sessions = append(cfg.Sessions, Session{s[0], s[1]})
+			}
+		}
+		sort.Slice(cfg.Sessions, func(i, j int) bool { return cfg.Sessions[i].Start < cfg.Sessions[j].Start })
+		saveConfigLocked()
+		cfgMu.Unlock()
+		ok(w)
 	})
 
 	mux.HandleFunc("GET /api/hid/reports", func(w http.ResponseWriter, r *http.Request) {
@@ -267,7 +403,7 @@ func main() {
 			fail(w, 500, err)
 			return
 		}
-		writeJSON(w, map[string]bool{"ok": true})
+		ok(w)
 	})
 
 	mux.HandleFunc("GET /api/hid/feature", func(w http.ResponseWriter, r *http.Request) {
@@ -281,16 +417,28 @@ func main() {
 		writeJSON(w, map[string]string{"hex": fmt.Sprintf("% x", b)})
 	})
 
-	addr := fmt.Sprintf("127.0.0.1:%d", *port)
-	ln, err := net.Listen("tcp", addr)
-	if err != nil {
-		log.Fatalf("can't listen on %s: %v (is the app already running?)", addr, err)
-	}
-	url := "http://" + addr
-	log.Printf("XREAL One Deck %s running at %s", version, url)
-	if !*noOpen {
-		exec.Command("open", url).Start()
-	}
+	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
+		updMu.Lock()
+		info := lastCheck
+		updMu.Unlock()
+		if info == nil || r.URL.Query().Get("refresh") == "1" {
+			info = checkUpdate()
+		}
+		writeJSON(w, info)
+	})
+	mux.HandleFunc("POST /api/update", func(w http.ResponseWriter, r *http.Request) {
+		updMu.Lock()
+		latest := ""
+		if lastCheck != nil {
+			latest = lastCheck.Latest
+		}
+		updMu.Unlock()
+		if err := beginUpdate(); err != nil {
+			fail(w, 500, err)
+			return
+		}
+		writeJSON(w, map[string]string{"ok": "true", "version": latest})
+	})
 
 	// Check for updates at start and every 6 hours.
 	go func() {
@@ -302,35 +450,22 @@ func main() {
 		}
 	}()
 
-	var restarting atomic.Bool
-	mux.HandleFunc("GET /api/update", func(w http.ResponseWriter, r *http.Request) {
-		updMu.Lock()
-		info := lastCheck
-		updMu.Unlock()
-		if info == nil || r.URL.Query().Get("refresh") == "1" {
-			info = checkUpdate()
-		}
-		writeJSON(w, info)
-	})
-	mux.HandleFunc("POST /api/update", func(w http.ResponseWriter, r *http.Request) {
-		if !restarting.CompareAndSwap(false, true) {
-			fail(w, 409, fmt.Errorf("an update is already being installed"))
-			return
-		}
-		exe, v, err := applyUpdate()
-		if err != nil {
-			restarting.Store(false)
-			fail(w, 500, err)
-			return
-		}
-		log.Printf("updated to %s, restarting", v)
-		writeJSON(w, map[string]string{"ok": "true", "version": v})
-		go restartInto(exe, func() { ln.Close() })
-	})
-
-	err = http.Serve(ln, sameOrigin(mux))
-	if restarting.Load() {
-		select {} // restartInto replaces the process
+	log.Printf("XREAL One Deck %s running at %s", version, baseURL)
+	if !*noOpen {
+		exec.Command("open", baseURL).Start()
 	}
-	log.Fatal(err)
+
+	serve := func() {
+		err := http.Serve(ln, sameOrigin(mux))
+		if restarting.Load() {
+			select {} // restartInto replaces the process
+		}
+		log.Fatal(err)
+	}
+	if *noMenu {
+		serve()
+		return
+	}
+	go serve()
+	runMenubar() // owns the main thread until Quit
 }

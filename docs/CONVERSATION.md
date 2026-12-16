@@ -36,3 +36,22 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > build the app and open it, also include an update item that alows the software to be updated when there are new updates
 
 **What was done:** added `updater.go` and feature 21, **Software update**. The app checks GitHub releases on start and every 6 hours, shows an *Update ready* button, and installs with one click: it downloads the universal binary, checks it against the published SHA-256, swaps it in place, keeps a backup, re-signs and restarts on the same port while the page reloads itself. Added a release workflow that builds and publishes on every `v*` tag, a `VERSION` file, and a host-name check on the local API. Published v0.2.0, then built the app and opened it.
+
+## 5. Request
+
+> review the code, how can it be made better and more useful
+
+**What was done:** a review that found eight problems — reopening the app did nothing while it was running; no way to quit; the display-mode Apply sent a list position that macOS can reorder; mirror/extend untested and fragile on Macs without a built-in screen; the input monitor cut reports to 64 bytes; no automatic rollback after a bad update; update checksums come from the same release as the binary; the status poll re-read all USB devices every 3 seconds — plus a list of ways to make it more useful.
+
+## 6. Request
+
+> Build v0.3.0
+
+**What was done:**
+
+- **Menu bar icon** (`menubar.go`, `menubar.m`): status line, Open control panel, Apply profile, Check for updates / Install update, Launch at login, Quit.
+- **Profiles that apply settings** (`config.go`): resolution, HiDPI, refresh rate and mirror/extend, saved by the app (not the browser) and shared with the menu bar. Optional profile applied automatically when the glasses connect.
+- **Automatic wear tracking:** sessions start and end on plug-in and unplug, survive update restarts, with a 7-day chart. Older hand-logged sessions and browser-saved profiles are imported once.
+- **Fixes:** opening the app again brings the panel back instead of silently failing; display modes are applied by size and refresh rate, not by list position; native modes are listed first; USB and macOS version lookups are cached.
+- **CI** on every push (gofmt, vet, tests, build) and first unit tests.
+- Released v0.3.0 and updated the installed app through its own updater.

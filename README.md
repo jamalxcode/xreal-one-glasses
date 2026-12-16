@@ -22,6 +22,18 @@ To get a double-clickable app:
 
 This makes `XREAL One Deck.app` (no Dock icon; quit it from Activity Monitor or with `pkill xreal-deck`). Or download `XREAL-One-Deck-macOS.zip` from the [latest release](https://github.com/jamalxcode/xreal-one-glasses/releases/latest).
 
+## Menu bar
+
+The app lives in the menu bar (glasses icon) and has no Dock icon. The menu shows whether the glasses are connected and their current mode, and has:
+
+- **Open control panel** (opening the app again does the same)
+- **Apply profile**: your saved profiles, one click each
+- **Check for updates** / **Install update**
+- **Launch at login** (adds a LaunchAgent; only when run from the .app)
+- **Quit**
+
+Profiles and wear sessions are saved in `~/Library/Application Support/XREAL One Deck/config.json`. Run with `-no-menubar` to skip the icon (e.g. from a terminal).
+
 ## Updates
 
 The app checks this repo's GitHub releases at start and every 6 hours. When a newer version exists, an **Update ready** button appears in the header and the **Software update** card (Setup tab) offers **Update now**. It downloads the universal binary, verifies its SHA-256 against the release's checksum file, replaces itself (keeping the old binary as `xreal-deck.old`), re-signs the app and restarts on the same port; the page reloads by itself.
@@ -51,10 +63,10 @@ git tag v$(cat VERSION) && git push origin v$(cat VERSION)
 | 11 | Motion clarity | Moving target at three speeds to judge blur | Canvas |
 | 12 | Soft dimmer & warm filter | Extra dimming and warmth on top of the glasses' own brightness | CSS overlay |
 | 13 | Eye break timer | 20-20-20 reminder (20/30/45/60 min) with a chime | Web Audio |
-| 14 | Wear time log | Session timer, today's total, last five sessions | localStorage |
+| 14 | Wear time log | Tracked automatically on plug-in/unplug: today, last 7 days, recent sessions | App config |
 | 15 | Pixel refresher | Slow full-screen colour cycle for the micro-OLED | Canvas |
 | 16 | Virtual screen size | Apparent screen size at a distance from the 50° diagonal FOV | Math |
-| 17 | Setting profiles | Save and recall mode, refresh, brightness and dimming per use | localStorage |
+| 17 | Setting profiles | One click applies resolution, refresh and mirror/extend; can apply automatically when the glasses connect; also in the menu bar | App config + CoreGraphics |
 | 18 | Speaker test | Left / right / both tones and a 80 Hz–12 kHz sweep | Web Audio |
 | 19 | System check | USB, display, HID access, refresh rate, macOS and build info | `/api/status` |
 | 20 | Button map & notes | Your own notes on what each button does on your firmware | localStorage |
@@ -71,7 +83,11 @@ git tag v$(cat VERSION) && git push origin v$(cat VERSION)
 |---|---|---|
 | GET | `/api/status` | – |
 | GET | `/api/modes` | `?id=<displayID>` |
-| POST | `/api/mode` | `{"ID":2,"Index":12}` |
+| POST | `/api/mode` | `{"ID":2,"W":1920,"H":1080,"PW":1920,"Hz":90}` |
+| GET / POST | `/api/profiles` | `{"profiles":[…],"auto":"Laptop work"}` |
+| POST | `/api/profiles/apply` | `{"Name":"Laptop work"}` |
+| GET | `/api/wear` | – |
+| POST | `/api/wear/import` | `{"Sessions":[[startMs,secs],…]}` |
 | POST | `/api/mirror` | `{"Mirror":true}` |
 | GET | `/api/hid/reports` | `?since=<seq>` |
 | POST | `/api/hid/send` | `{"Iface":1,"ID":0,"Hex":"aa 01","Feature":false}` |
@@ -84,6 +100,9 @@ git tag v$(cat VERSION) && git push origin v$(cat VERSION)
 ```
 main.go        HTTP server, USB detection, API routes
 native.go      cgo: CoreGraphics display control + IOKit HID manager
+menubar.go/.m  menu bar icon (Cocoa) and launch at login
+config.go      profiles, auto-apply on connect, wear tracking
+util_test.go   unit tests
 updater.go     GitHub-release self-updater
 VERSION        current version
 web/index.html the control panel (embedded into the binary)
