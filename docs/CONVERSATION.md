@@ -97,3 +97,11 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 > this list is way too long to be useful, shorten it and only include what can be puseful and at max performance
 
 **What was done (v0.4.6):** the Glasses display control list went from 39 modes to 4, each at its highest refresh rate (120 Hz on the One) and labelled: 1920×1080 (native, sharpest), 960×540 HiDPI (large, sharp text), 1600×900 (bigger text) and 1280×720 (biggest text). 4:3 and odd sizes are left out because they don't fill the 16:9 panel. A 32:9 ultrawide mode is added at the top if the glasses offer one, and the current mode stays in the list if it is something else. The profile resolution list uses the same short set.
+
+## Request 13
+
+> theres too much text and space taken up, convery it to images / info style, where workflow is clear and function is clear
+> also these screens should not scroll
+> too much empty space
+
+**What was done (v0.4.7):** the Modes tab is now six picture tiles that fit on one screen. Each tile has a small drawing of the setup, then its workflow as icon steps: a laptop row for what the Mac does (Extend, 1080p · 120 Hz, Place…), a glasses row for what you do on the glasses (Anchor, Dim max… click a step to tick it), then Start. The full sentences are kept as tooltips on each step. The tool cards in the other tabs got icons in place of numbers, and their descriptions moved into an ⓘ tooltip. Cards now stack in columns like a pinboard, so short cards fill the gaps, and tools are packed into views by fit rather than by order. Result: Modes, Connect, Display tests and Comfort each fit on one screen; Setup & profiles uses two views (profiles on their own). Nothing scrolls.

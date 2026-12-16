@@ -31,7 +31,7 @@ main{flex:1;min-height:0;padding:8px 14px 10px;display:flex;flex-direction:colum
 main>.wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column}
 section.tab.on{display:flex;flex-direction:column;flex:1;min-height:0}
 section.tab>h2{display:none}
-section.tab>p.mute{margin:0 0 6px;font-size:12px;flex:none}
+section.tab>p.mute{display:none}
 .subnav{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 8px;flex:none}
 .subnav button{font:inherit;font-size:13px;padding:3px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:26px}
 .subnav button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -41,7 +41,6 @@ section.tab .grid.empty{display:none!important}
 section.tab .grid.all{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));align-items:start;align-content:start;gap:10px}
 .grid>.card.subbed,section.tab>.card.subbed{display:none}
 .grid>.card.cur,section.tab>.card.cur{flex:0 1 auto;min-height:0;max-height:100%;overflow:auto}
-.grid>.card.cur>h3:first-child,section.tab>.card.cur>h3:first-child{display:none}
 #reader.cur{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden}
 #reader.cur #rview{flex:1;min-height:60px;max-height:none}
 #reader.cur #rin{flex:none;height:52px}
@@ -68,6 +67,30 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:start;
 #vhint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);color:#888;font-size:13px;z-index:51;display:none;background:#000a;padding:4px 10px;border-radius:6px}
 #veil{position:fixed;inset:0;pointer-events:none;z-index:60;background:#000;opacity:0}
 #warm{position:fixed;inset:0;pointer-events:none;z-index:59;background:#ff8a00;mix-blend-mode:multiply;opacity:0}
+svg.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+h3 .ib{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:var(--acc);color:#fff;margin-inline-end:8px;vertical-align:-6px}
+h3 .ib svg.ic{width:14px;height:14px}
+h3 .i{color:var(--mute);font-weight:400;cursor:help;margin-inline-start:6px;font-size:13px}
+.desc{display:none}
+.tile{display:flex;flex-direction:column;gap:6px}
+.tile h3{display:flex;align-items:center;gap:10px;margin:0}
+.tile .scene{width:64px;height:40px;flex:none;border-radius:8px;background:#0d0f12}
+.tile .blurb{display:block;margin-top:2px;color:var(--mute);font-size:12px;font-weight:400;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#modes.fitall .grid.all{align-content:stretch}
+section.tab:not(#modes) .grid.all{display:block;columns:3 250px;column-gap:10px;column-fill:balance}
+section.tab:not(#modes) .grid.all>.card{break-inside:avoid;margin:0 0 10px;display:block}
+section.tab:not(#modes) .grid.all>.card.subbed{display:none}
+section.tab:not(#modes) .grid.all>.card.cur{column-span:all}
+#modes .tile{padding:10px 12px}
+.flow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.flow .who{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--bg);border:1px solid var(--line);color:var(--mute);flex:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12.5px;line-height:1;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:default;white-space:nowrap}
+.chip svg.ic{width:13px;height:13px}
+button.chip{cursor:pointer}button.chip.done{background:#1a9b4b22;border-color:#1a9b4b;color:#1a9b4b}
+button.chip.done svg.ic{display:none}button.chip.done::before{content:'✓'}
+.flow select{min-height:26px;font-size:12.5px;padding:2px 6px}
+.go{display:flex;align-items:center;gap:8px;margin-top:auto;flex-wrap:wrap}
+.go .res{margin:0;font-size:12px}
 .mlist{margin:6px 0 10px;padding-inline-start:20px}.mlist li{margin:2px 0}
 .chk label{display:flex;gap:8px;align-items:flex-start;margin:4px 0}.chk input{min-height:auto;margin-top:5px}
 #mactive{display:none;background:var(--acc);color:#fff;border-radius:10px;padding:6px 12px;margin:0 0 8px;flex:none;align-items:center;gap:12px;flex-wrap:wrap}
@@ -258,7 +281,7 @@ show(store.get('tab','device'));
 // window never scrolls. Cards added later (the Modes list) get tabs too.
 const subWant={};
 const subKey=c=>c.id||(c.querySelector('h3')||c).textContent.trim();
-const subLabel=c=>{const h=c.querySelector('h3');if(!h)return'Tool';const x=h.cloneNode(true);let on=false;x.querySelectorAll('.n').forEach(n=>{if(n.textContent.trim()==='On')on=true;n.parentNode.removeChild(n)});return(on?'● ':'')+x.textContent.trim()};
+const subLabel=c=>{const h=c.querySelector('h3');if(!h)return'Tool';const x=h.cloneNode(true);let on=false;x.querySelectorAll('svg,.i,.blurb').forEach(n=>n.parentNode.removeChild(n));x.querySelectorAll('.n').forEach(n=>{if(n.textContent.trim()==='On')on=true;n.parentNode.removeChild(n)});return(on?'● ':'')+x.textContent.trim()};
 // Re-fit when the window or any tool changes size (tools fill in as data arrives),
 // ignoring the size changes the fitting itself causes.
 let fitting=false;
@@ -272,8 +295,8 @@ function subnav0(sec){
  // Show only the cards in set; true if they all fit without scrolling.
  const showOnly=set=>{items.forEach(c=>{const on=set.includes(c);c.classList.toggle('subbed',!on);c.classList.remove('cur','cols','cols3')});
   if(grid)grid.classList.toggle('empty',!set.some(c=>c.parentNode===grid));
-  const bottom=sec.getBoundingClientRect().bottom+1;
-  return set.every(c=>c.getBoundingClientRect().bottom<=bottom)};
+  const r=sec.getBoundingClientRect();
+  return set.every(c=>{const b=c.getBoundingClientRect();return b.bottom<=r.bottom+1&&b.right<=r.right+1&&c.getClientRects().length<=1})};
  if(grid)grid.classList.add('all');
  nav.hidden=true;
  if(showOnly(items)){sec.classList.add('fitall');return}
@@ -282,9 +305,8 @@ function subnav0(sec){
  const btns=items.map(c=>{const b=document.createElement('button');b.setAttribute('role','tab');b.textContent=subLabel(c);b.onclick=()=>pickSub(sec.id,subKey(c));return b});
  nav.replaceChildren(...btns);nav.hidden=false;
  // Otherwise split the tools into views of neighbours that fit together.
- const pages=[];let page=[];
- for(const c of items){if(!page.length||showOnly([...page,c]))page.push(c);else{pages.push(page);page=[c]}}
- if(page.length)pages.push(page);
+ const pages=[];
+ for(const c of items){const pg=pages.find(pg=>showOnly([...pg,c]));if(pg)pg.push(c);else pages.push([c])}
  const want=subWant[sec.id]||store.get('sub:'+sec.id,'');
  const cur=pages.find(pg=>pg.some(c=>subKey(c)===want))||pages[0];
  showOnly(cur);
@@ -307,6 +329,14 @@ const api=async(u,body)=>{const r=await fetch(u,body?{method:'POST',headers:{'Co
 // The glasses offer ~40 modes; only a few are worth picking. Each size is
 // offered at its highest refresh rate, and 4:3 or odd sizes are left out
 // because they don't fill the 16:9 panel.
+const IC={monitor:'M3 5h18v11H3zM8 20h8M12 16v4',extend:'M2 7h9v8H2zM13 7h9v8h-9z',mirror:'M2 7h9v8H2zM13 7h9v8h-9zM6.5 11h11',pulse:'M3 12h3l3-7 4 14 3-7h5',up:'M12 3v9M8 7l4-4 4 4M5 15h14v6H5z',anchor:'M12 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 7v14M5 13a7 7 0 0 0 14 0M8 10h8',wide:'M1 8h22v8H1z',cup:'M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 10h2a2 2 0 0 1 0 4h-2M8 2v3M12 2v3',dim:'M12 3a9 9 0 1 0 0 18zM12 3a9 9 0 0 1 0 18',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',timer:'M12 9v4l3 2M9 2h6M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z',battery:'M2 8h17v8H2zM21 11v2M5 11h8v2H5z',plug:'M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4',pad:'M6 9h12a4 4 0 0 1 3.8 5.3l-1 3a2 2 0 0 1-3.4.6L15 16H9l-2.4 1.9a2 2 0 0 1-3.4-.6l-1-3A4 4 0 0 1 6 9zM8 11v4M6 13h4',text:'M4 7V4h16v3M9 20h6M12 4v16',glasses:'M1 12h2M21 12h2M3 9h7v6H3zM14 9h7v6h-7zM10 11h4',repeat:'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5',info:'M12 8h.01M11 12h1v5h1M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',mac:'M4 5h16v10H4zM2 19h20',terminal:'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5',grid:'M4 4h16v16H4zM4 12h16M12 4v16',target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',cube:'M12 2l9 5v10l-9 5-9-5V7zM12 12l9-5M12 12v10M12 12L3 7',gauge:'M4 17a8 8 0 1 1 16 0M12 17l4-5',motion:'M2 8h7M1 12h6M2 16h7M15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',ruler:'M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',sliders:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M14 4v4M8 10v4M16 16v4',speaker:'M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11',check:'M5 12l5 5L20 7',note:'M5 3h10l4 4v14H5zM8 12h8M8 16h6M8 8h4',download:'M12 3v12M7 10l5 5 5-5M4 19h16',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 3',play:'M8 5v14l11-7z',plane:'M2 14l20-7-3 4-9 4-2 5-2-4z',bed:'M2 18V8M2 13h20v5M22 18v-3M6 13v-3h6v3'};
+const ic=n=>'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(IC[n]||IC.info)+'"/></svg>';
+// Tool cards: number badge becomes an icon, the description moves into an info tooltip.
+const toolIcon={1:'plug',2:'info',3:'pulse',4:'terminal',5:'monitor',6:'grid',7:'target',8:'text',9:'cube',10:'gauge',11:'motion',12:'sun',13:'timer',14:'clock',15:'repeat',16:'ruler',17:'sliders',18:'speaker',19:'check',20:'note',21:'download'};
+$$('section.tab .grid>.card,#reader').forEach(c=>{const h=c.querySelector(':scope>h3');if(!h)return;const n=h.querySelector('.n');
+ if(n&&toolIcon[n.textContent.trim()]){const b=document.createElement('span');b.className='ib';b.title='Tool '+n.textContent.trim();b.innerHTML=ic(toolIcon[n.textContent.trim()]);n.replaceWith(b)}
+ const p=h.nextElementSibling;if(p&&p.tagName==='P'&&!p.querySelector('input,button,select,b')&&!p.id){h.title=p.textContent.trim();h.insertAdjacentHTML('beforeend','<span class="i" aria-label="'+esc(p.textContent.trim())+'">ⓘ</span>');p.classList.add('desc')}});
+$$('section.tab').forEach(sec=>{const p=sec.querySelector(':scope>p.mute'),b=$('nav button[data-t="'+sec.id+'"]');if(p&&b)b.title=p.textContent.trim()});
 const sameMode=(m,c)=>m.w===c.w&&m.h===c.h&&Math.round(m.hz)===Math.round(c.hz)&&m.pw===c.pw;
 function usefulModes(ms,cur){
  const best=(w,h,hidpi)=>ms.filter(m=>m.w===w&&m.h===h&&(m.pw!==m.w)===hidpi).sort((a,b)=>b.hz-a.hz)[0];
@@ -451,19 +481,38 @@ $('#compat').innerHTML=chk.map(([k,v])=>'<tr><td>'+esc(k)+'</td><td class="'+(v=
 // Modes
 let um=null,battT=0;
 const placeLbl={above:'Above the Mac screen',left:'Left of the Mac screen',right:'Right of the Mac screen'};
+// Short, icon-led steps for each mode; the full sentences from the app are the tooltips.
+const modeFlow={
+ second:{mac:[['extend','Extend'],['pulse','1080p · 120 Hz'],['up','Place']],gl:[['anchor','Anchor']]},
+ ultrawide:{mac:[['extend','Extend'],['wide','32:9 if offered']],gl:[['wide','Ultrawide on'],['repeat','Start again']]},
+ cinema:{mac:[['mirror','Mirror'],['pulse','120 Hz'],['cup','Stay awake']],gl:[['dim','Dim max'],['anchor','Anchor']]},
+ flight:{mac:[['bed','Cinema'],['timer','Break / 45 min']],gl:[['dim','Dim max'],['anchor','Anchor'],['sun','Brightness down']]},
+ console:{mac:[['plug','Switch: dock'],['plug','PS / Xbox: HDMI→USB‑C'],['pulse','60 Hz'],['info','Check adapter']],gl:[['anchor','Anchor'],['sun','Comfort']]},
+ reading:{mac:[['text','Reading view'],['sliders','Size · contrast · voice']],gl:[['sun','Bright up, dim down']]}};
+const scene=b=>'<svg class="scene" viewBox="0 0 64 40" aria-hidden="true">'+b+'</svg>';
+const LAP='<rect x="22" y="27" width="20" height="9" rx="1" fill="#2a2f37"/><rect x="18" y="36" width="28" height="2" rx="1" fill="#2a2f37"/>';
+const scenes={
+ second:scene(LAP+'<rect x="16" y="4" width="32" height="18" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M32 22v3" stroke="#9aa3ad" stroke-dasharray="2 2"/>'),
+ ultrawide:scene(LAP+'<rect x="3" y="6" width="58" height="16" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M22 10v8M42 10v8" stroke="#2a2f37"/>'),
+ cinema:scene('<rect x="12" y="3" width="40" height="22" rx="2" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/><path d="M29 9v10l8-5z" fill="#ff3b2f"/><path d="M6 36V29M6 32h52v4M58 36v-4M12 32v-3h12v3" stroke="#9aa3ad" stroke-width="2" fill="none"/>'),
+ flight:scene('<rect x="16" y="3" width="32" height="34" rx="14" fill="none" stroke="#9aa3ad" stroke-width="2"/><rect x="21" y="12" width="22" height="13" rx="2" fill="#171a1f" stroke="#ff3b2f" stroke-width="2"/><path d="M30 15v7l5-3.5z" fill="#ff3b2f"/>'),
+ console:scene('<rect x="12" y="3" width="40" height="22" rx="2" fill="none" stroke="#ff3b2f" stroke-width="2"/><path d="M22 30h20a4 4 0 0 1 3.8 5.2l-.4 1a2 2 0 0 1-3.3.7L40 35H24l-2.1 1.9a2 2 0 0 1-3.3-.7l-.4-1A4 4 0 0 1 22 30z" fill="#9aa3ad"/>'),
+ reading:scene('<rect x="8" y="3" width="48" height="34" rx="3" fill="#000" stroke="#ffeb3b" stroke-width="2"/><text x="32" y="29" text-anchor="middle" font-size="22" font-weight="700" fill="#ffeb3b" font-family="-apple-system,system-ui">Aa</text>')};
 const umRender=()=>{if(!um)return;const act=um.modes.find(m=>m.id===um.active);
  $('#mactive').style.display=act?'flex':'none';
  if(act){$('#mactname').textContent=act.name+' is on';$('#mactinfo').textContent=um.awake?'Keeping the Mac awake':''}
- $('#mcards').innerHTML=um.modes.map(m=>{const on=m.id===um.active;
-  let h='<div class="card" id="mode-'+esc(m.id)+'"><h3>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'</h3><p>'+esc(m.blurb)+'</p>';
-  if(m.guide&&m.guide.length)h+='<ul class="mlist">'+m.guide.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>';
-  if(m.mac&&m.mac.length&&m.kind==='apply')h+='<b>The Mac does</b><ul class="mlist">'+m.mac.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
-  if(m.checklist&&m.checklist.length)h+='<b>You do on the glasses</b><div class="chk">'+m.checklist.map((c,i)=>'<label><input type="checkbox" aria-label="Done"> <span>'+esc(c)+'</span></label>').join('')+'</div>';
-  if(m.id==='second')h+='<div class="row"><select id="mplace" aria-label="Where the glasses screen goes">'+Object.entries(placeLbl).map(([k,v])=>'<option value="'+k+'"'+(um.secondPlace===k?' selected':'')+'>'+v+'</option>').join('')+'</select></div>';
-  if(m.id==='flight')h+='<div class="card" style="margin:8px 0;padding:12px"><b>Before you fly</b><div id="batt" class="mute">Checking battery…</div><p class="mute" style="margin:6px 0 0">Tip: lower the glasses’ brightness. They draw power from the Mac, so a dimmer picture makes the battery last longer.</p></div>';
-  if(m.kind==='apply')h+='<div class="row">'+(on?'<button class="b" data-moff="1">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">Start</button>')+'</div>';
-  if(m.kind==='reader')h+='<div class="row"><button class="b p" data-mstart="reading">Open reading view</button></div>';
-  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div>'}).join('');
+ $('#mcards').innerHTML=um.modes.map(m=>{const on=m.id===um.active,f=modeFlow[m.id]||{};
+  const chips=(list,long,todo)=>(list||[]).map((x,i)=>{const tip=esc((long||[])[i]||x[1]);return todo?'<button class="chip" title="'+tip+'" data-todo>'+ic(x[0])+esc(x[1])+'</button>':'<span class="chip" title="'+tip+'">'+ic(x[0])+esc(x[1])+'</span>'}).join('');
+  let h='<div class="card tile" id="mode-'+esc(m.id)+'"><h3 title="'+esc(m.blurb)+'">'+(scenes[m.id]||'')+'<span>'+esc(m.name)+(on?' <span class="n">On</span>':'')+'<span class="blurb">'+esc(m.blurb)+'</span></span></h3>';
+  const macLong=m.kind==='guide'?m.guide:m.mac;
+  if(f.mac)h+='<div class="flow"><span class="who" title="'+(m.kind==='guide'?'What you need':'The Mac does this for you')+'">'+ic(m.kind==='guide'?'pad':'mac')+'</span>'+chips(f.mac,macLong)+(m.id==='second'?'<select id="mplace" aria-label="Where the glasses screen goes">'+Object.entries(placeLbl).map(([k,v])=>'<option value="'+k+'"'+(um.secondPlace===k?' selected':'')+'>'+v.replace(' the Mac screen','')+'</option>').join('')+'</select>':'')+'</div>';
+  if(f.gl)h+='<div class="flow"><span class="who" title="You do this on the glasses (click a step to tick it)">'+ic('glasses')+'</span>'+chips(f.gl,m.checklist,true)+'</div>';
+  if(m.id==='flight')h+='<div class="flow"><span class="who" title="Before you fly. Tip: lower the glasses’ brightness; they draw power from the Mac.">'+ic('battery')+'</span><span class="chip" id="batt">Checking battery…</span></div>';
+  h+='<div class="go">';
+  if(m.kind==='apply')h+=on?'<button class="b" data-moff="1">Turn off</button>':'<button class="b p" data-mstart="'+esc(m.id)+'">'+ic('play')+' Start</button>';
+  if(m.kind==='reader')h+='<button class="b p" data-mstart="reading">'+ic('text')+' Open reading view</button>';
+  return h+'<div class="res" id="mres-'+esc(m.id)+'"></div></div></div>'}).join('');
+ $$('[data-todo]').forEach(b=>b.onclick=()=>b.classList.toggle('done'));
  $$('[data-mstart]').forEach(b=>b.onclick=()=>startUM(b.dataset.mstart,b));
  $$('[data-moff]').forEach(b=>b.onclick=umOff);
  getBatt()};
@@ -471,12 +520,12 @@ const getUM=async(force)=>{try{const n=await api('/api/usemodes');if(!force&&um&
 const startUM=async(id,b)=>{const out=$('#mres-'+id);if(b)b.disabled=true;if(out)out.textContent='Working…';
  try{const r=await api('/api/usemodes/start',{ID:id,Place:id==='second'?$('#mplace').value:''});
   if(r.open==='reading'){openReader();if(out)out.textContent='';}
-  else{await getUM(true);const o=$('#mres-'+id);if(o)o.innerHTML=(r.done||[]).map(d=>'<div class="ok">✓ '+esc(d)+'</div>').join('')+(r.notes||[]).map(n=>'<div class="bad">'+esc(n)+'</div>').join('');setTimeout(poll,1500)}}
+  else{await getUM(true);const o=$('#mres-'+id);if(o)o.innerHTML=(r.done||[]).length?'<span class="ok" title="'+esc((r.done||[]).join(' · '))+'">✓ Done</span>':'';o.innerHTML+=(r.notes||[]).map(n=>' <span class="bad">'+esc(n)+'</span>').join('');setTimeout(poll,1500)}}
  catch(e){if(out)out.innerHTML='<span class="bad">'+esc(e.message)+'</span>'}if(b)b.disabled=false};
 const umOff=async()=>{try{await api('/api/usemodes/off',{});toast('Mode turned off');getUM(true)}catch(e){toast(e.message)}};
 $('#mactoff').onclick=umOff;
 const getBatt=async()=>{const el=$('#batt');if(!el)return;try{const b=await api('/api/battery');
- el.innerHTML=b.present?'<span class="big" style="font-size:28px">'+b.percent+'%</span> '+esc(b.state)+(b.remaining?' · '+esc(b.remaining)+' left':'')+(b.source?'<br>'+esc(b.source):''):'No battery found (desktop Mac).'}catch{el.textContent='Battery unknown'}};
+ el.innerHTML=b.present?'<b>'+b.percent+'%</b>&nbsp;'+esc(b.state)+(b.remaining?' · '+esc(b.remaining)+' left':''):'No battery (desktop Mac)';el.title=b.source||''}catch{el.textContent='Battery unknown'}};
 setInterval(()=>{if($('#modes').classList.contains('on'))getBatt()},30000);
 setInterval(getUM,15000);getUM();
 
