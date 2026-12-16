@@ -115,3 +115,24 @@ Key decision: XREAL hasn't published a control protocol for the One, so features
 **Live test on the glasses (v0.4.8):** Ultrawide desk correctly reports that no 32:9 resolution is offered and leaves the resolution alone. Second monitor works from mirrored with either screen as the source. Cinema had a real problem: it mirrored with the Mac as the source, so the glasses ran at the Mac's 1728×1117 and films were scaled. Mirroring now makes the glasses the source at their native 1920×1080 at 120 Hz, with the Mac copying them; checked on the glasses. Keep-awake turns on and off correctly. Launch at login and the 45-minute break reminder now have automated tests (the LaunchAgent file is valid and escapes the app path; the reminder fires, stops with the mode, and releases keep-awake).
 
 **Modes as pictures (v0.4.8):** each mode tile is now its name, a large drawing and one row of icon steps with Start: two screens for Second monitor (redrawn when you pick above, left or right), a very wide screen showing a timeline, spreadsheet and chart side by side for Ultrawide desk, a film screen over a bed, a screen in an aircraft window with a battery, a game with a controller, and large yellow text with a line guide. Step names and full explanations are tooltips. All six fit on one screen; nothing scrolls.
+
+## Request 15: pictures everywhere, and no empty space (v0.4.9)
+
+> still too much text, and empty spaces, revisit it all and make it more pictorial and better to look at especially with glasses on , give me 10 ideas
+> i meant pictorial ideas
+> what are you doing about empty spaces, give me 10 ideas
+> Build all 10
+
+Every tool is now a picture you tap or drag, on a dark theme (black is see-through on the glasses):
+Connect is one drawing of the glasses with a green light for USB, screen and buttons (tinkering tools behind Advanced);
+display layout is two pictures, Mirror and Extend, and resolutions are boxes sized like the screen they give;
+the refresh meter shows a ball moving at 60, 90 and 120 Hz; display tests are thumbnails of their own pattern;
+dim and warm preview on a colour swatch between sun and moon icons; the break timer is a countdown ring;
+wear time is a 7-day bar chart; screen size is a person and a screen that grows as you drag it away;
+the speaker test is a head with L and R ears; the button map is a drawing of the glasses with a field by each button.
+A status strip in the header shows mirror or extend, resolution, refresh rate and battery; software update moved to a
+version badge in the header. Saved profiles are one-click chips and the new-profile form folds away. System check is
+a row of ticks. When the window is on the glasses, everything gets bigger.
+
+Empty space: tiles sit in an even grid and stretch to fill the window, pictures grow with their tile, and the last tile
+in a part-filled row stretches across the rest of it. All tabs fit at 940×632 without scrolling.
